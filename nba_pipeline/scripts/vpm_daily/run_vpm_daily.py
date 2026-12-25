@@ -5,6 +5,7 @@ The date is an argument; everything date-shaped comes from it or from that
 run's own snapshot. No model is fitted. Any failed gate stops the run before a
 board can be published. See nba_pipeline/docs/VPM_DAILY_RUNNER.md.
 """
+from datetime import date
 from pathlib import Path
 import argparse
 import hashlib
@@ -172,6 +173,21 @@ def emit(paths, values, refresh, base_values):
     return json.loads((S/'result.json').read_bytes())
 
 
+def describe_sq(receipt, cut):
+    """Report the newest eligible cache request, never a per-shot effective date."""
+    description = ('Frozen 2026 shot-quality models applied without refitting. '
+                   'Predictive EPM inputs use cached snapshots strictly before each game. '
+                   'Missing inputs stay missing.')
+    try:
+        latest = date.fromisoformat(receipt['latest_epm_snapshot'])
+        last_game = date.fromisoformat(receipt['last_game_date'])
+        if receipt['cut'] == cut and latest < last_game < date.fromisoformat(cut):
+            return f'{description} Latest eligible EPM request was {latest}.'
+    except (KeyError, TypeError, ValueError):
+        pass
+    return description
+
+
 def build_preview(paths, values, result):
     S, cut = paths['emit'], values['CUT']
     games = int(values['GAMES'])
@@ -201,7 +217,7 @@ def build_preview(paths, values, result):
         source_manifest_sha256=result['board_manifest_sha256'], model_sha256=result['model_sha256'], tracking=True,
         current_sq=True, preview=True, reporting_centering=centering,
         qualification='Research preview; conditional fixed fits and historical source vintages; not evidence of predictive superiority.',
-        sq_policy='Frozen2026SQ models applied without refitting; predictive EPM skill inputs use cached pregame snapshots, latest request2026-09-20; original missingness retained.')
+        sq_policy=describe_sq(json.loads((paths['sq']/'receipt.json').read_bytes()), cut))
     metadata.update(prior_regime=result.get('prior_regime', 'uniform_own_only'),
         background_prior_restored=result.get('background_prior_restored', False),
         entrant_metadata=({key: result['entrant_metadata'][key] for key in [

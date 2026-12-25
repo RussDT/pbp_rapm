@@ -615,6 +615,20 @@ def prepare_standard_possession_df(nba_df, label):
 
 # --- Player Propagation Functions ---
 
+def _events_after_foul(df, foul_index):
+    """Only visit events in the foul's game, including when its last EOP is missing."""
+    start = df.index.get_loc(foul_index) + 1
+    if 'game_id' in df:
+        game = df.at[foul_index, 'game_id']
+        if pd.isna(game):
+            return
+    for loc in range(start, len(df)):
+        row = df.iloc[loc]
+        if 'game_id' in df and (pd.isna(row['game_id']) or row['game_id'] != game):
+            break
+        yield loc, row
+
+
 def propagate_player_values_py(df):
     """
     Propagates player values (a1-h5) after a PotentialFoul if FTs occur
@@ -641,11 +655,7 @@ def propagate_player_values_py(df):
         player_values_at_foul = df_copy.loc[i, player_cols].to_dict()
         found_free_throw = False
         start_loc = df_copy.index.get_loc(i) + 1
-        end_loc = len(df_copy)
-
-        for current_loc in range(start_loc, end_loc):
-            current_index = df_copy.index[current_loc]
-            row_data = df_copy.loc[current_index]
+        for current_loc, row_data in _events_after_foul(df_copy, i):
 
             if row_data.get('event_type', '') == "FreeThrow":
                 found_free_throw = True
@@ -695,12 +705,7 @@ def ft_off_check_py(df):
 
     for i in foul_indices:
         values_at_foul = df_copy.loc[i, player_cols]
-        start_loc = df_copy.index.get_loc(i) + 1
-        end_loc = len(df_copy)
-
-        for current_loc in range(start_loc, end_loc):
-            current_index = df_copy.index[current_loc]
-            row_data = df_copy.loc[current_index]
+        for current_loc, row_data in _events_after_foul(df_copy, i):
 
             is_off_ft_reb = row_data.get('offensive_FT_Rebound', False)
             is_eop = row_data.get('End_of_Possession', False)

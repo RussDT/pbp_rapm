@@ -26,7 +26,7 @@ from build_historical_scoring_security import (  # noqa: E402
     identity_gaps,
     validate_identities,
 )
-from build_rztov_explorer import inject_payload  # noqa: E402
+from build_rztov_explorer import estimated_season_row, inject_payload  # noqa: E402
 from build_td_playtype_mix_board import (  # noqa: E402
     DIFFICULTY_POINTS_PER_PP,
     season_on_court_fga,
@@ -221,6 +221,27 @@ def test_rztov_page_arithmetic_matches_hand_computed_ledger(tmp_path: Path) -> N
 
     off = csv.assign(rztov=csv["rztov"] + 0.01)
     assert not rztov_page(page, off)[0]["pass"]
+
+
+def test_estimated_low_involvement_row_preserves_page_arithmetic(tmp_path: Path) -> None:
+    row = pd.Series(dict(nba_id=42, year=2027, OffPoss=200, v_self=1.01049,
+                         v_ast=0.52049, v_potast=0.81049, sc_100=0.860042,
+                         bp_100=0.400042, qualified=0))
+    packed = estimated_season_row(row)
+    assert packed[:3] == [42, 2027, 200] and packed[-2:] == [0, 1]
+    be = dict(self=0.1, ast=0.05, potast=0.08, centre_sc=0.2, centre_bp=-0.1,
+              price_sc=0.535, price_bp=0.767)
+    act = row.sc_100 + row.bp_100
+    sc = 0.1 * row.v_self + 0.05 * row.v_ast + 0.2 - row.sc_100
+    bp = 0.08 * row.v_potast - 0.1 - row.bp_100
+    rate = -(sc + bp) * 100 / (row.v_self + row.v_ast + row.v_potast + act)
+    ledger = pd.DataFrame([dict(nba_id=42, year=2027, rztov=round(rate, 4),
+                                tov_saved_100=sc + bp, tov_points_saved_100=sc * .535 + bp * .767)])
+    page = tmp_path / "estimated.html"
+    data = {"be": {"2027": be}, "seasons": [packed]}
+    page.write_text(f"const DATA = {json.dumps(data)};\n", encoding="utf-8")
+    checks = rztov_page(page, ledger)
+    assert all(check["pass"] for check in checks), checks
 
 
 def test_registry_columns_match_generated_files() -> None:

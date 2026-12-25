@@ -1,5 +1,10 @@
 # NBA Pipeline Docs
 
+- [Maintained RAPM library](RAPM_LIBRARY.md) covers current and historical windows, independent peaks, decades, career results, the export inventory and nightly verification.
+- [Shooting coverage](RAPM_SHOOTING_CHECKS.md#separate-missing-games-from-missing-players) separates omitted games from missing player rows in the regular-season totals.
+- [RAPM score audit](RAPM_SOURCE_CHECKS.md) checks [daily lineups](RAPM_SOURCE_CHECKS.md#check-the-lineup-in-the-daily-input), the score for each quarter, team and player, scoring credit and period endings.
+- [Local Databallr impact refresh](VPM_DAILY_IMPACT.md) runs after nightly VPM preview readback and pruning when enabled.
+- [R2 reader and authentication](VPM_DAILY_RUNNER.md#known-limits) covers interrupted reads in the VPM and play-type jobs.
 - [Nightly full-feature VPM runner](VPM_DAILY_RUNNER.md) - 7:30 AM launchd job: R2 completeness gate, frozen-model build, numeric gates, gated publish to the nbarapm VPM Preview; Nov 3 replay byte-identical; first real publish Nov 9 (146 games)
 - [Predictive VPM field benchmark](VPM_FIELD_BENCHMARK.md) - seven preseason game/season, continuity and veterans-only tests against dated EPM and lagged DARKO/LEBRON/MAMBA; owner-requested 1.10×/1.20× scale diagnostics
 
@@ -114,7 +119,7 @@ This directory is the canonical FreshDocs surface for `/Users/russellthomas/Docs
 - [EPM Contract-Aging Data Handoff](./CONTRACT_AGING_HANDOFF.md) - private normalized RS/EPM inputs, census gates, existing aging research, and proposed chronological forecast validation
 - [NBA Analytics Project Portfolio](./PROJECT_PORTFOLIO.md) - current priorities, project states, and work-in-progress limits
 - [Model Assurance Ledger](./MODEL_ASSURANCE_LEDGER.md) - one-page status, evidence, and promotion gates for every major model surface
-- [RAPM Table Catalog and Calculation Queue](./RAPM_TABLE_CATALOG.md) - one source of truth for current, research, diagnostic, and legacy RAPM offerings plus missing rebuilds
+- [RAPM Table Catalog and Calculation Queue](./RAPM_TABLE_CATALOG.md) - September 2026 research inventory and original calculation queue
 - [RAPM Table Registry](./RAPM_TABLE_REGISTRY.md) - checked-in API-oriented series/mechanism definitions, current no-prior TD550 mechanism board, generated artifact status, and restartable queues
 - [Mechanism RAPM Future-Alpha Validation](./MECHANISM_FUTURE_ALPHA_VALIDATION.md) - trailing-five TD550 fits scored on later non-overlapping two-season possession targets, with paired one-SE selection
 - [Historical Mechanism Backfills](./HISTORICAL_MECHANISM_BACKFILLS.md) - exact modern STOP history plus separately labeled 1997-2026 transition and playtype-compatible backcasts

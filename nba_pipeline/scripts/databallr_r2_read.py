@@ -187,25 +187,60 @@ class R2Reader:
     def __init__(self, wrangler=None, requests_per_second=3.0):
         self.wrangler = Path(wrangler) if wrangler else PRODUCT / "node_modules/.bin/wrangler"
         token = os.environ.get("CLOUDFLARE_API_TOKEN")
+        self._wrangler_cmd = None
         if not token:
             command, cwd = _wrangler_command(wrangler)
-            result = subprocess.run(
-                command + ["auth", "token", "--json"],
-                cwd=cwd, capture_output=True, text=True,
-                check=False, timeout=90,
-            )
-            if result.returncode != 0:
-                raise RuntimeError(
-                    f"wrangler auth token failed (exit {result.returncode}); "
-                    f"stderr: {redact(result.stderr)!r}; stdout: {redact(result.stdout)!r}"
-                )
-            token = json.loads(result.stdout)["token"]
+            token, is_oauth = self._read_wrangler(command, cwd)
+            if is_oauth:
+                self._wrangler_cmd = (command, cwd)
         self._token = token
+        self._auth_lock = threading.Lock()
+        self._auth_check_after = 0.0
         self._lock = threading.Lock()
         self._next = 0.0
         if requests_per_second <= 0 or requests_per_second > 3:
             raise ValueError("R2 source reads must use 0 < requests_per_second <= 3")
         self.interval = 1.0 / requests_per_second
+
+    @staticmethod
+    def _read_wrangler(command, cwd):
+        result = subprocess.run(
+            command + ["auth", "token", "--json"],
+            cwd=cwd, capture_output=True, text=True,
+            check=False, timeout=90,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"wrangler auth token failed (exit {result.returncode}); "
+                f"stderr: {redact(result.stderr)!r}; stdout: {redact(result.stdout)!r}"
+            ) from None
+        try:
+            reply = json.loads(result.stdout)
+            token = reply["token"]
+        except (ValueError, TypeError, KeyError):
+            raise RuntimeError("wrangler auth token returned an invalid response") from None
+        if not isinstance(token, str) or not re.fullmatch(r"[!-~]+", token):
+            raise RuntimeError("wrangler auth token returned an invalid value") from None
+        return token, reply.get("type") == "oauth"
+
+    def _recheck_wrangler(self, rejected):
+        """Only retry if the same Wrangler command supplies a different value."""
+        if self._wrangler_cmd is None:
+            return False
+        with self._auth_lock:
+            if self._token != rejected:
+                return True  # Another reader thread has already replaced it.
+            if time.monotonic() < self._auth_check_after:
+                return False
+            try:
+                token, is_oauth = self._read_wrangler(*self._wrangler_cmd)
+                if not is_oauth:
+                    return False
+                self._token = token
+            finally:
+                # A batch of failures must not start a process for each object.
+                self._auth_check_after = time.monotonic() + 60.0
+            return self._token != rejected
 
     def _get(self, bucket, suffix, query=None):
         if bucket not in BUCKETS:
@@ -215,6 +250,7 @@ class R2Reader:
             url += "/" + urllib.parse.quote(suffix, safe="/")
         if query:
             url += "?" + urllib.parse.urlencode(query)
+        checked_auth = False
         for attempt in range(6):
             with self._lock:
                 now = time.monotonic()
@@ -222,11 +258,18 @@ class R2Reader:
                 self._next = now + delay + self.interval
             if delay:
                 time.sleep(delay)
-            request = urllib.request.Request(url, headers={"Authorization": "Bearer " + self._token})
+            token = self._token
+            request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
             try:
                 with _OPENER.open(request, timeout=120) as response:
                     return response.read()
             except urllib.error.HTTPError as error:
+                if error.fp is not None:
+                    error.close()
+                if error.code == 401 and attempt < 5 and not checked_auth:
+                    checked_auth = True
+                    if self._recheck_wrangler(token):
+                        continue
                 if error.code not in {429, 500, 502, 503, 504} or attempt == 5:
                     raise RuntimeError(f"R2 GET failed: HTTP {error.code}, bucket={bucket}, key={suffix}") from None
                 delay = min(60.0, max(float(error.headers.get("Retry-After", 0)), 2.0 ** attempt))

@@ -463,6 +463,14 @@ def box_price_path(ledger_path: Path, explicit: Path | None) -> Path:
     return hits[0]
 
 
+def estimated_season_row(t):
+    # The page recomputes rZTOV from these operands. Rounding workload
+    # before division can change the result for low-involvement players.
+    return [int(t.nba_id), int(t.year), int(t.OffPoss),
+            float(t.v_self), float(t.v_ast), float(t.v_potast),
+            float(t.sc_100), float(t.bp_100), int(t.qualified), 1]
+
+
 def extend_with_estimates(data, stat, last_season, ledger_path, price_path, names_path,
                           states, draws=PRICE_DRAWS):
     """Append box-estimated seasons after LAST_YEAR to the payload and the season file.
@@ -511,16 +519,16 @@ def extend_with_estimates(data, stat, last_season, ledger_path, price_path, name
         centre_sc = float((g['sc_allow'] - self_be * g['v_self'] - ast_be * g['v_ast']).median())
         centre_bp = float((g['bp_allow'] - pot_be * g['v_potast']).median())
         be[str(year)] = {
-            'self': round(self_be, 5), 'ast': round(ast_be, 5), 'potast': round(pot_be, 5),
+            'self': self_be, 'ast': ast_be, 'potast': pot_be,
             'kappa': round(float(path['kappa']), 4), 'k_sc': round(float(path['k_sc']), 4),
             'k_bp': round(float(path['k_bp']), 4),
             'window': [LAST_YEAR - WINDOW + 1, LAST_YEAR], 'n': int(path['n']),
             'inherited': 1, 'estimated': 1,
-            'centre_sc': round(centre_sc, 5), 'centre_bp': round(centre_bp, 5),
-            'price_sc': round(float(prices['scoring_point_price']), 4),
+            'centre_sc': centre_sc, 'centre_bp': centre_bp,
+            'price_sc': float(prices['scoring_point_price']),
             'price_sc_ci': [round(float(prices['scoring_point_price_p05']), 4),
                             round(float(prices['scoring_point_price_p95']), 4)],
-            'price_bp': round(float(prices['badpass_point_price']), 4),
+            'price_bp': float(prices['badpass_point_price']),
             'price_bp_ci': [round(float(prices['badpass_point_price_p05']), 4),
                             round(float(prices['badpass_point_price_p95']), 4)],
             'price_r2': [round(float(prices['scoring_r2']), 3),
@@ -537,10 +545,7 @@ def extend_with_estimates(data, stat, last_season, ledger_path, price_path, name
         }
 
     # A tenth element marks an estimated row; observed rows keep their nine.
-    rows = [[int(t.nba_id), int(t.year), int(t.OffPoss),
-             round(float(t.v_self), 3), round(float(t.v_ast), 3), round(float(t.v_potast), 3),
-             round(float(t.sc_100), 4), round(float(t.bp_100), 4), int(t.qualified), 1]
-            for t in est.itertuples()]
+    rows = [estimated_season_row(t) for t in est.itertuples()]
     out = dict(data)
     out.update({
         'built': pd.Timestamp.today().strftime('%Y-%m-%d'),

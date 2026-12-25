@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>RAPM score audit · Databallr</title>
+    <style>
+      :root {
+        --base: #0e131a;
+        --raised: #151c25;
+        --text: #f4f7fa;
+        --soft: #afbbcb;
+        --border: #303e50;
+        --line: #445469;
+        --cyan: #74d9eb;
+        --gold: #ffd077;
+        --mono: ui-monospace, "SF Mono", Menlo, monospace;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 15px;
+      }
+      body {
+        margin: 0;
+        background: var(--base);
+        color: var(--text);
+        font:
+          15px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      a,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      input,
+      button,
+      select {
+        border: 1px solid var(--line);
+        min-height: 39px;
+        background: var(--raised);
+        border-radius: 5px;
+        padding: 7px 12px;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:enabled:hover,
+      select:hover,
+      input:hover {
+        border-color: var(--soft);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      a {
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      strong {
+        font-weight: 650;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      main,
+      header,
+      footer {
+        max-width: 1160px;
+        margin: auto;
+        padding: 0 44px;
+      }
+      header,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      header {
+        height: 63px;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        font-size: 22px;
+        font-weight: 830;
+        letter-spacing: -1px;
+      }
+      .brand b {
+        color: var(--cyan);
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        margin-left: auto;
+        gap: 21px;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .private {
+        color: var(--gold);
+        font: 600 11px var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 1.1px;
+      }
+      main > section,
+      details {
+        padding: 29px 0 32px;
+        border-bottom: 1px solid var(--border);
+      }
+      .eyebrow,
+      label,
+      .column {
+        font: 550 11px/1.55 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.95px;
+        color: var(--soft);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        font-weight: 690;
+        line-height: 1.17;
+        letter-spacing: -0.035em;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 52px);
+        margin: 7px 0 9px;
+      }
+      h2 {
+        font-size: 25px;
+      }
+      h3 {
+        font-size: 21px;
+      }
+      #play h3 a {
+        border-bottom: 1px solid var(--line);
+      }
+      #play h3 a:after {
+        content: " ↘";
+        color: var(--cyan);
+        font-weight: 500;
+        font-size: 16px;
+      }
+      .swap a {
+        color: var(--cyan);
+      }
+      #play h3 a:hover {
+        color: var(--cyan);
+        text-decoration: none;
+      }
+      .picker .fine {
+        font-size: 12px !important;
+      }
+      p {
+        color: var(--soft);
+        max-width: 70ch;
+      }
+      p strong {
+        color: var(--text);
+      }
+      .notice {
+        font-size: 17px;
+        line-height: 1.48;
+        max-width: 71ch;
+      }
+      .updated {
+        font: 13px/1.5 var(--mono);
+        color: var(--soft);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .cyan {
+        color: var(--cyan);
+      }
+      .lead {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        gap: 6%;
+        padding: 36px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--border);
+        text-align: right;
+        padding: 10px 0 10px 10px;
+      }
+      th {
+        color: var(--soft);
+        font-weight: 530;
+      }
+      td {
+        font-family: var(--mono);
+      }
+      tr:last-child td {
+        border: 0;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        font-family: inherit;
+        padding-left: 0;
+      }
+      small {
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .scores thead th {
+        padding-top: 0;
+      }
+      .num {
+        color: var(--cyan);
+        font-family: var(--mono);
+        font-size: 14px;
+        display: inline-block;
+        margin-right: 7px;
+        vertical-align: 3px;
+        letter-spacing: 0;
+      }
+      .play-layout,
+      .players {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 5%;
+        align-items: start;
+        margin-top: 20px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+      .filters label {
+        display: grid;
+        gap: 6px;
+      }
+      select {
+        font:
+          14px/1.3 system-ui,
+          sans-serif;
+        letter-spacing: 0;
+        text-transform: none;
+        width: 100%;
+      }
+      .help {
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+      .toolbar small {
+        margin-right: 4px;
+        font: 13px var(--mono);
+      }
+      .toolbar button {
+        font-size: 20px;
+        line-height: 1;
+        width: 40px;
+        padding: 6px;
+      }
+      #play {
+        border-left: 2px solid var(--gold);
+        padding: 0 0 0 22px;
+      }
+      #play h3 {
+        margin: 7px 0 6px;
+      }
+      #play p {
+        font-size: 14px;
+      }
+      .credit {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        margin-top: 14px;
+      }
+      .credit b {
+        font: 600 20px/1.3 var(--mono);
+        display: block;
+        margin-top: 3px;
+      }
+      .credit small {
+        font-size: 12px;
+      }
+      .credit > span {
+        font-size: 20px;
+        color: var(--soft);
+      }
+      .swap {
+        margin-top: 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 9px;
+      }
+      .swap > div {
+        display: flex;
+        gap: 10px;
+        font-size: 14px;
+        margin-bottom: 3px;
+      }
+      .swap b {
+        font-weight: 500;
+        min-width: 53px;
+        color: var(--soft);
+      }
+      .swap span {
+        flex: 1;
+      }
+      #periods p {font-size:14px}
+      #periods .sub {max-width:84ch;margin:7px 0 0}
+      #periods .row {flex-wrap:wrap;margin-top:0}
+      #periods a, #jump-periods {font-size:13px}
+      #periods a {white-space:nowrap}
+      #jump-periods:not([hidden]) {display:block;padding:8px 0;min-height:38px}
+      #periods #reselect {padding-block:8px;min-height:36px}
+      #period-result {color:var(--text);margin:8px 0}
+      #period-method {margin-bottom:0}
+      #periods [hidden], #jump-periods[hidden] {display:none}
+      @media(max-width:400px) {
+        #periods table {font-size:12px}
+        #periods td:not(:first-child), #periods th:not(:first-child) {padding-left:5px}
+      }
+      #ratings .sub {
+        margin: 7px 0 0;
+      }
+      #ratings p {
+        font-size: 14px;
+      }
+      .search {
+        position: relative;
+        margin-bottom: 16px;
+      }
+      input {
+        color-scheme: dark;
+        width: 100%;
+        font-size: 16px;
+        padding-right: 38px;
+        min-height: 43px;
+      }
+      #matches {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 3px);
+        z-index: 2;
+        border: 1px solid var(--line);
+        background: var(--raised);
+        max-height: 260px;
+        overflow: auto;
+      }
+      #matches button {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        width: 100%;
+        border: 0;
+        border-radius: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      #matches button[aria-selected="true"],
+      #matches button:hover {
+        background: #26364a;
+      }
+      #matches span {
+        color: var(--soft);
+        font-size: 13px;
+      }
+      #matches p {
+        padding: 12px;
+      }
+      .picker .row {
+        gap: 4px;
+        align-items: baseline;
+      }
+      #club {
+        font: 12px var(--mono);
+        white-space: nowrap;
+        color: var(--soft);
+      }
+      #effects td:last-child {
+        font-weight: 650;
+      }
+      #effects tr:last-child {
+        font-weight: 700;
+      }
+      .spark-shell {
+        padding: 0 0 0 5px;
+      }
+      .spark {
+        height: 130px;
+        display: flex;
+        align-items: stretch;
+        gap: 3px;
+        border-bottom: 1px solid var(--line);
+        margin-top: 16px;
+      }
+      .bar {
+        flex: 1;
+        display: flex;
+        justify-content: end;
+        align-items: center;
+        flex-direction: column;
+        position: relative;
+      }
+      .bar b {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-height: 1px;
+        background: #455a71;
+      }
+      .bar span {
+        font: 10px var(--mono);
+        color: var(--soft);
+        margin-bottom: 4px;
+      }
+      .bar.mark b {
+        background: var(--cyan);
+      }
+      .bar.mark span {
+        color: var(--text);
+        font-weight: 700;
+      }
+      .axis {
+        display: flex;
+        justify-content: space-between;
+        font: 11px/1.8 var(--mono);
+        color: var(--soft);
+      }
+      .scale {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .key {
+        background: var(--cyan);
+        width: 10px;
+        height: 10px;
+      }
+      .scale b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .fine {
+        font-size: 13px !important;
+        color: var(--soft);
+        margin: 13px 0 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        font-size: 17px;
+      }
+      details p {
+        margin-top: 13px;
+        font-size: 14px;
+        max-width: 86ch;
+      }
+      footer {
+        color: var(--soft);
+        font: 12px/1.55 var(--mono);
+        padding-top: 17px;
+        padding-bottom: 22px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 880px) {
+        main,
+        header,
+        footer {
+          padding-left: 22px;
+          padding-right: 22px;
+        }
+        .lead,
+        .play-layout,
+        .players {
+          gap: 3%;
+        }
+        .filters {
+          grid-template-columns: 1fr;
+        }
+        .credit {
+          gap: 12px;
+        }
+        #club {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 720px) {
+        .lead,
+        .play-layout,
+        .players {
+          grid-template-columns: 1fr;
+          gap: 21px;
+        }
+        .lead,
+        main > section,
+        details {
+          padding: 22px 0;
+        }
+        header {
+          height: 54px;
+          gap: 11px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        nav {
+          gap: 13px;
+          font-size: 13px;
+        }
+        .private {
+          font-size: 10px;
+        }
+        .notice {
+          font-size: 16px;
+        }
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        .players {
+          margin-top: 16px;
+        }
+        .spark-shell {
+          padding: 4px 0 0;
+        }
+        .scores th {
+          font-size: 12px;
+        }
+        .play-layout {
+          margin-top: 15px;
+        }
+        .toolbar {
+          gap: 5px;
+        }
+        .toolbar small {
+          font-size: 11px;
+        }
+        #play {
+          padding-left: 14px;
+        }
+        h2 {
+          font-size: 22px;
+        }
+        .credit b {
+          font-size: 19px;
+        }
+        input,
+        select {
+          font-size: 16px;
+        }
+        select {
+          padding: 5px;
+        }
+        button,
+        select {
+          min-height: 43px;
+        }
+        .toolbar button {
+          width: 42px;
+        }
+        .row {
+          gap: 5px;
+        }
+        .num {
+          font-size: 12px;
+        }
+        .updated {
+          font-size: 12px;
+        }
+        footer {
+          gap: 6px;
+        }
+        .spark {
+          height: 106px;
+        }
+        .bar span {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 480px) {
+        main,
+        header,
+        footer {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        nav {
+          gap: 12px;
+        }
+        .private {
+          letter-spacing: 0.45px;
+        }
+        .row h2 {
+          font-size: 20px;
+        }
+        .toolbar small {
+          margin-right: 0;
+        }
+        select {
+          font-size: 14px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .scores th {
+          line-height: 1.3;
+        }
+        .picker .row {
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 360px) {
+        .filters {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          display: none;
+        }
+        .num {
+          display: none;
+        }
+        .toolbar button {
+          width: 36px;
+        }
+        .row h2 {
+          font-size: 18px;
+        }
+        .toolbar small {
+          font-size: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">data<b>ballr</b></div>
+      <nav aria-label="On this page"><a href="#plays">Plays</a><a href="#ratings">Players</a></nav>
+      <span class="private">Local review</span>
+    </header>
+    <main>
+      <section class="lead">
+        <div>
+          <div class="eyebrow" id="scope"></div>
+          <h1>RAPM score audit</h1>
+          <p class="notice" id="finding"></p>
+        </div>
+        <div>
+          <table class="scores" aria-label="Differences from NBA game logs">
+            <thead>
+              <tr>
+                <th scope="col">Mismatches</th>
+                <th scope="col" class="gold">Possession end</th>
+                <th scope="col" class="cyan">At the shot</th>
+              </tr>
+            </thead>
+            <tbody id="census"></tbody>
+          </table>
+          <p class="help" id="verified"></p>
+        </div>
+      </section>
+      <section id="plays">
+        <div class="row">
+          <h2><span class="num">01</span>Review a play</h2>
+          <div class="toolbar">
+            <small id="counter"></small
+            ><button type="button" aria-label="Previous play" id="previous">←</button
+            ><button type="button" aria-label="Next play" id="next">→</button>
+          </div>
+        </div>
+        <div class="play-layout">
+          <div>
+            <div class="filters">
+              <label
+                >Show<select id="type">
+                  <option value="score">Points moved</option>
+                  <option value="team">Team changed</option>
+                  <option value="lineup">Lineup changed</option>
+                  <option value="both">Both changed</option>
+                  <option value="all">All plays</option>
+                </select></label
+              >
+              <label>Game<select id="game"></select></label>
+            </div>
+            <p class="help" id="affected"></p>
+            <p class="help">
+              One team can shoot a technical free throw while the other keeps the ball. Substitutions can
+              also change who ends the possession.
+            </p>
+          </div>
+          <div id="play" aria-live="polite" aria-atomic="true"></div>
+        </div>
+      </section>
+      <section id="ratings">
+        <h2><span class="num">02</span>One-year RAPM by player</h2>
+        <p class="sub">
+          Both estimates use the same games and possession counts. Only the players credited with the
+          points change. Published ratings are unchanged.
+        </p>
+        <div class="players">
+          <div class="picker">
+            <div class="search">
+              <input
+                type="search"
+                id="search"
+                aria-label="Find a player"
+                role="combobox"
+                placeholder="Find a player by name or NBA ID"
+                spellcheck="false"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="matches"
+                aria-expanded="false"
+              />
+              <div id="matches" role="listbox" aria-label="Search results" hidden></div>
+            </div>
+            <div class="row">
+              <h3 id="person" tabindex="-1"></h3>
+              <span id="club"></span>
+            </div>
+            <table aria-label="Player impact per 100 possessions">
+              <thead>
+                <tr>
+                  <th scope="col">Per 100</th>
+                  <th scope="col" class="gold">End</th>
+                  <th scope="col" class="cyan">Shot</th>
+                  <th scope="col">Change</th>
+                </tr>
+              </thead>
+              <tbody id="effects"></tbody>
+            </table>
+            <p class="fine">
+              Changes use unrounded ratings. Select a name in a play to see that player’s estimate.
+              <a href="#periods" class="cyan" id="jump-periods" hidden>Compare period endings ↓</a>
+            </p>
+          </div>
+          <div class="spark-shell">
+            <p id="distribution"></p>
+            <div class="spark" id="bars" role="img"></div>
+            <div class="axis"><span id="min"></span><span>0</span><span id="max"></span></div>
+            <div class="scale"><i class="key"></i><b id="mark"></b><span id="bin"></span></div>
+            <p class="fine" id="average"></p>
+          </div>
+        </div>
+      </section>
+      <section id="periods" hidden>
+        <h2><span class="num">03</span>Counting the last possession</h2>
+        <p class="sub" id="period-description"></p>
+        <div class="players">
+          <div class="picker">
+            <div class="row">
+              <h3 id="period-name"></h3>
+              <a class="cyan" href="#ratings" id="reselect">Find player ↑</a>
+            </div>
+            <table aria-label="Effect of closing the last possession on net ratings">
+              <thead><tr>
+                <th scope="col">Net per 100</th><th scope="col">Standard</th>
+                <th scope="col" class="cyan">Revised</th><th scope="col">Change</th>
+              </tr></thead>
+              <tbody id="period-effects"></tbody>
+            </table>
+            <p class="fine" id="period-sample"></p>
+          </div>
+          <div>
+            <h3>Across the league</h3>
+            <p id="period-result"></p>
+            <p id="period-method"></p>
+          </div>
+        </div>
+      </section>
+      <details>
+        <summary>Data checks and model assumptions</summary>
+        <p id="checks"></p>
+        <p id="limits"></p>
+        <p>
+          The shot credit estimates keep the Parent RAPM lineups at possession end, the same weighting, the clock
+          and score adjustment, and the same penalties. The second estimate assigns shot value to the
+          five players on each side at the attempt. The model uses the shooter's free throw percentage
+          for each attempt. The checks above use the points actually scored.
+        </p>
+        <p>
+          The comparison tests one change to the regular-season estimate. It does not measure predictive
+          accuracy, certify every historical lineup or change VPM. Player values are points per 100
+          possessions. A positive defensive value means fewer points allowed.
+        </p>
+      </details>
+    </main>
+    <footer><span id="checked"></span><span id="pin"></span></footer>
+    <script type="application/json" id="data">
+      __SCORE_COMPARISON_JSON__
+    </script>
+    <script>
+      "use strict";
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      const d = JSON.parse(document.getElementById("data").textContent),
+        a = d.assignment,
+        study = a.sensitivity,
+        c = d.checks;
+      const ids = Object.keys(d.players),
+        plays = d.plays,
+        by = (id) => document.getElementById(id);
+      function print(id, text) {
+        by(id).textContent = text;
+      }
+      function node(tag, text, cls) {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        if (cls) el.className = cls;
+        return el;
+      }
+      function count(n) {
+        return n.toLocaleString("en-US");
+      }
+      function signed(v) {
+        return Math.abs(v) < 0.005 ? "0.00" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+      }
+      function day(v, year = false) {
+        return new Date(v + "T00:00:00Z").toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+          ...(year ? { year: "numeric" } : {}),
+        });
+      }
+      function row(id, label, values) {
+        const tr = node("tr");
+        tr.append(node("td", label));
+        for (const [value, cls] of values) tr.append(node("td", value, cls));
+        by(id).append(tr);
+      }
+      const moved = (p) => p.terminal !== p.shot,
+        subbed = (p) => p.left.length > 0;
+      const differentTeam = plays.filter(moved);
+      print("scope", count(d.games) + " games · Through " + day(d.through, true));
+      print(
+        "finding",
+        "Crediting points at the end of each possession puts " +
+          count(a.different_team_points) +
+          " points on the wrong team across " +
+          count(new Set(differentTeam.filter((p) => p.points > 0).map((p) => p.game)).size) +
+          " games.",
+      );
+      row("census", "Team scores", [
+        [count(a.terminal_team_game_errors), "gold"],
+        [count(a.event_team_game_errors), "cyan"],
+      ]);
+      row("census", "Player +/− by game", [
+        [count(a.terminal_player_game_errors), "gold"],
+        [count(a.event_player_game_errors), "cyan"],
+      ]);
+      print(
+        "verified",
+        "Checked " +
+          count(d.games * 2) +
+          " team scores, " +
+          count(c.appearances) +
+          " player appearances and " +
+          count(c.PTS) +
+          " points against NBA game logs.",
+      );
+      print(
+        "affected",
+        count(differentTeam.length) +
+          " attempts in " +
+          count(new Set(differentTeam.map((p) => p.game)).size) +
+          " games changed teams, including " +
+          count(differentTeam.filter((p) => p.kind === "Technical FT").length) +
+          " technical free throws. The players on court changed on " +
+          count(a.different_five_events) +
+          " attempts. Both happened on " +
+          count(differentTeam.filter(subbed).length) +
+          ".",
+      );
+      print(
+        "distribution",
+        count(study.net_moved_at_least_0_10) +
+          " of " +
+          count(study.players) +
+          " players move at least 0.10 points per 100 in either direction.",
+      );
+      print(
+        "average",
+        "Average size of the change is " +
+          study.mean_abs_net_change.toFixed(3) +
+          " points per 100. The largest change is " +
+          study.max_abs_net_change.toFixed(3) +
+          ".",
+      );
+      print(
+        "checks",
+        count(d.events) +
+          " events, " +
+          count(d.possessions) +
+          " possessions and " +
+          count(c.team_periods_checked) +
+          " team totals by quarter or overtime were checked. Every player’s box totals matched across 15 categories. The running score disagreed with the recorded attempts on " +
+          count(c.source_scoreboard_actions || 0) +
+          " updates in source order. Reordering events at a shared clock can also change the subtotal.",
+      );
+      print(
+        "limits",
+        "For " +
+          count(c.rotation_fallback_games || 0) +
+          " games with incomplete rotation records, the play-by-play lineups were checked against official minutes. In " +
+          count(c.credit_resolved_games || 0) +
+          " games, the official plus/minus helped resolve free throws around substitutions. Those five-player decisions still need independent review.",
+      );
+      print("checked", "Checked " + (d.endings?.finished || d.finished_utc).slice(0, 16).replace("T", " ") + " UTC");
+      print("pin", "Receipt " + d.pin.slice(0, 16));
+      by("pin").title = d.pin;
+      if (d.endings) {
+        print("pin", "Shots " + d.pin.slice(0, 10) + " · Periods " + d.endings.pin.slice(0, 10));
+        by("pin").title = d.pin + " / " + d.endings.pin;
+      }
+
+      const filters = {
+        score: (p) => moved(p) && p.points > 0,
+        team: moved,
+        lineup: subbed,
+        both: (p) => moved(p) && subbed(p),
+        all: () => true,
+      };
+      let pool = [],
+        subset = [],
+        index = 0;
+      function setType() {
+        const last = by("game").value;
+        pool = plays.filter(filters[by("type").value]);
+        const games = new Map(pool.map((p) => [p.game, p]));
+        by("game").replaceChildren(new Option("All games (" + games.size + ")", ""));
+        for (const p of games.values())
+          by("game").add(new Option(day(p.day) + " · " + p.away + " at " + p.home, p.game));
+        if (games.has(last)) by("game").value = last;
+        setGame();
+      }
+      function setGame() {
+        subset = pool.filter((p) => !by("game").value || p.game === by("game").value);
+        index = 0;
+        showPlay();
+      }
+      function credit(label, club, value, cls) {
+        const part = node("div");
+        part.append(node("small", label), node("b", club + " +" + value, cls));
+        return part;
+      }
+      function playerLink(id) {
+        const name = d.players[id].name;
+        const link = node("a", name);
+        link.href = "#player-" + id;
+        link.setAttribute("aria-label", "View RAPM for " + name);
+        link.onclick = (event) => {
+          if (event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return;
+          event.preventDefault();
+          if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+          select(id, false);
+          by("ratings").scrollIntoView();
+          by("person").focus({ preventScroll: true });
+        };
+        return link;
+      }
+      function showPlay() {
+        const p = subset[index],
+          out = by("play");
+        print("counter", (p ? index + 1 : 0) + " / " + subset.length);
+        by("previous").disabled = index === 0;
+        by("next").disabled = index >= subset.length - 1;
+        if (!p) {
+          out.replaceChildren(node("p", "No plays match this filter."));
+          return;
+        }
+        const place =
+          day(p.day) +
+          " · " +
+          p.away +
+          " at " +
+          p.home +
+          " · " +
+          (p.period <= 4 ? "Q" + p.period : "OT" + (p.period - 4)) +
+          " " +
+          p.at;
+        const person = node("h3");
+        person.append(playerLink(p.player));
+        out.replaceChildren(node("div", place, "eyebrow"), person);
+        out.append(
+          node(
+            "p",
+            p.kind +
+              " · " +
+              (p.points > 0 ? "Made" : "Missed") +
+              " · " +
+              (p.end === p.score ? "Event " + p.score : "Event " + p.score + " → " + p.end),
+          ),
+        );
+        const teams = node("div", undefined, "credit");
+        teams.append(
+          credit("Possession end", p.terminal, p.points, "gold"),
+          node("span", "→"),
+          credit("At the shot", p.shot, p.points, "cyan"),
+        );
+        out.append(teams);
+        if (subbed(p)) {
+          const swap = node("div", undefined, "swap");
+          for (const [key, list] of [
+            ["Left", p.left],
+            ["Entered", p.entered],
+          ]) {
+            const change = node("div"),
+              names = node("span");
+            list.forEach((id, i) => {
+              if (i) names.append(", ");
+              names.append(playerLink(id));
+            });
+            change.append(node("b", key), names);
+            swap.append(change);
+          }
+          out.append(swap);
+        } else out.append(node("p", "The same ten players were on the court.", "help"));
+      }
+      by("game").onchange = setGame;
+      by("type").onchange = setType;
+      by("previous").onclick = () => {
+        if (index > 0) {
+          index--;
+          showPlay();
+        }
+      };
+      by("next").onclick = () => {
+        if (index < subset.length - 1) {
+          index++;
+          showPlay();
+        }
+      };
+      setType();
+
+      const bins = 16,
+        lim = Math.max(0.4, Math.ceil(study.max_abs_net_change * 10) / 10),
+        counts = Array(bins).fill(0);
+      function position(x) {
+        return Math.min(bins - 1, Math.max(0, Math.floor(((x + lim) * bins) / (2 * lim))));
+      }
+      for (const id of ids) counts[position(d.players[id].delta[2])]++;
+      const peak = Math.max(...counts),
+        step = (lim * 2) / bins;
+      print("min", signed(-lim));
+      print("max", signed(lim));
+      for (const [i, value] of counts.entries()) {
+        const bar = node("div", undefined, "bar"),
+          stick = node("b");
+        stick.style.height = (value / peak) * 81 + "%";
+        bar.title =
+          signed(i * step - lim) +
+          " to " +
+          signed((i + 1) * step - lim) +
+          " · " +
+          count(value) +
+          " players";
+        bar.append(node("span", value ? String(value) : ""), stick);
+        by("bars").append(bar);
+      }
+      by("bars").setAttribute(
+        "aria-label",
+        "Players by change in net RAPM. " + [...by("bars").children].map((el) => el.title).join(". "),
+      );
+      const search = by("search"),
+        matches = by("matches");
+      let active = 0,
+        results = [];
+      function closeSearch() {
+        matches.hidden = true;
+        search.setAttribute("aria-expanded", "false");
+        search.removeAttribute("aria-activedescendant");
+      }
+      if (d.endings) {
+        const { checks, fits } = d.endings;
+        by("periods").hidden = false;
+        by("jump-periods").hidden = false;
+        by("reselect").onclick = (event) => {
+          event.preventDefault();
+          history.replaceState(null, "", event.currentTarget.hash);
+          by("ratings").scrollIntoView();
+          by("search").focus({ preventScroll: true });
+        };
+        print("period-description",
+          count(checks.unassigned) + " misses came after the last recorded possession of a period. " +
+          "The standard model carried " + count(checks.cross_period) + " into a later period and left " +
+          count(checks.game_end) + " out at game end. This test adds " + count(checks.periods) +
+          " scoreless possessions to the original " + count(d.possessions) + "."
+        );
+        print("period-result",
+          "Of " + count(ids.length) + " players, " + count(fits.parent.moved_at_least_0_10) +
+          " moved by at least 0.10 in Parent RAPM and " + count(fits.quality.moved_at_least_0_10) +
+          " in ShotQuality RAPM. Counts use unrounded estimates."
+        );
+        print("period-method",
+          "Each added possession uses the lineup on the last attempt. Misses count for zero in Parent RAPM. " +
+          "ShotQuality assigns expected points even on misses. This test keeps the original scoring rule and runs separately from the shot credit test above."
+        );
+      }
+      function showPeriods(id, person) {
+        if (!d.endings) return;
+        const player = d.endings.people[id];
+        by("jump-periods").href = "#period-" + id;
+        by("reselect").href = "#player-" + id;
+        print("period-name", person.name);
+        print("period-sample", count(person.exposure) + " possessions · " +
+          count(player.added) + " added · " + count(person.exposure + player.added) + " revised");
+        by("period-effects").replaceChildren();
+        const explain = [];
+        for (const [key, name] of [["parent","Parent"],["quality","ShotQuality"]]) {
+          const [before, after] = player[key], change = after - before;
+          if (Math.abs(change) >= 0.095 && Math.abs(change) < 0.1)
+            explain.push(name + " changed by " + (change > 0 ? "+" : "−") + Math.abs(change).toFixed(5) + " before rounding.");
+          row("period-effects", name, [
+            [signed(before)], [signed(after)], [signed(change), Math.abs(change) < 0.005 ? "" : change < 0 ? "gold" : "cyan"]
+          ]);
+        }
+        if (explain.length) by("period-sample").append(node("br"), explain.join(" "));
+      }
+      function select(id, remember = true) {
+        const r = d.players[id];
+        if (!r) return;
+        print("person", r.name);
+        showPeriods(id,r);
+        print("club", r.club + " · " + count(r.exposure) + " poss");
+        by("effects").replaceChildren();
+        ["Offense", "Defense", "Net"].forEach((label, i) =>
+          row("effects", label, [
+            [signed(r.before[i])],
+            [signed(r.after[i])],
+            [signed(r.delta[i]), r.delta[i] < 0 ? "gold" : "cyan"],
+          ]),
+        );
+        const idx = position(r.delta[2]);
+        [...by("bars").children].forEach((bar, i) => bar.classList.toggle("mark", i === idx));
+        print("mark", r.name + " " + signed(r.delta[2]));
+        print(
+          "bin",
+          count(counts[idx]) +
+            (counts[idx] === 1 ? " player" : " players") +
+            " from " +
+            signed(idx * step - lim) +
+            " to " +
+            signed((idx + 1) * step - lim),
+        );
+        closeSearch();
+        search.value = "";
+        if (remember) history.replaceState(null, "", "#player-" + id);
+      }
+      function normalize(s) {
+        return s
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "");
+      }
+      const sorted = ids.sort((x, y) => d.players[x].name.localeCompare(d.players[y].name));
+      function highlight() {
+        [...matches.children].forEach((el, i) => el.setAttribute("aria-selected", String(i === active)));
+        const button = matches.children[active];
+        if (button) {
+          search.setAttribute("aria-activedescendant", button.id);
+          button.scrollIntoView({ block: "nearest" });
+        }
+      }
+      function suggest() {
+        const q = normalize(search.value);
+        if (!q) {
+          closeSearch();
+          return;
+        }
+        results = sorted
+          .filter((id) => normalize(d.players[id].name).includes(q) || id.startsWith(q))
+          .slice(0, 12);
+        matches.replaceChildren();
+        matches.hidden = false;
+        search.setAttribute("aria-expanded", "true");
+        results.forEach((id) => {
+          const r = d.players[id],
+            el = node("button", r.name);
+          el.id = "choice-" + id;
+          el.setAttribute("role", "option");
+          el.tabIndex = -1;
+          el.append(node("span", r.club));
+          el.onmousedown = (e) => e.preventDefault();
+          el.onclick = () => select(id);
+          matches.append(el);
+        });
+        if (!results.length) {
+          search.removeAttribute("aria-activedescendant");
+          matches.append(node("p", "No matches in this sample."));
+          return;
+        }
+        active = 0;
+        highlight();
+      }
+      search.oninput = suggest;
+      search.onfocus = suggest;
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest(".search")) closeSearch();
+      });
+      search.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" || e.key === "Tab") {
+          closeSearch();
+          return;
+        }
+        if (matches.hidden || !results.length) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          select(results[active]);
+          return;
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          active = (active + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+          highlight();
+        }
+      });
+      function fromHash() {
+        const match = location.hash.match(/^#(player|period)-([0-9]+)$/);
+        const id = match?.[2];
+        if (id && d.players[id]) {
+          select(id, false);
+          by(match[1] === "period" && d.endings ? "periods" : "ratings").scrollIntoView();
+          return true;
+        }
+        return false;
+      }
+      const defaultId = d.players["203999"] ? "203999" : ids[0];
+      if (!fromHash()) select(defaultId, false);
+      window.addEventListener("hashchange", () => {
+        if (!fromHash() && !location.hash) select(defaultId, false);
+      });
+    </script>
+  </body>
+</html>

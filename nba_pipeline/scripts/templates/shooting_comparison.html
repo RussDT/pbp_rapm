@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Shooting audit · Databallr</title>
+    <style>
+      :root {
+        --base: #0e131a;
+        --paper: #151c25;
+        --text: #f4f7fa;
+        --soft: #afbbcb;
+        --line: #303e50;
+        --aqua: #74d9eb;
+        --gold: #ffd077;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        color: var(--text);
+        background: var(--base);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 34px);
+        line-height: 1.14;
+        letter-spacing: -0.045em;
+      }
+      h2 {
+        font-size: clamp(22px, 3vw, 30px);
+        line-height: 1.14;
+        letter-spacing: -0.04em;
+      }
+      h3,
+      th,
+      small,
+      .cap {
+        font-weight: 650;
+        letter-spacing: 0.07em;
+        font-size: 11px;
+        color: var(--soft);
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--soft);
+        text-wrap: pretty;
+      }
+      a {
+        color: var(--aqua);
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        background: var(--base);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        min-width: 0;
+        max-width: 100%;
+        padding: 8px 10px;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      summary:hover {
+        color: var(--gold);
+      }
+      :focus-visible {
+        outline: 2px solid var(--aqua);
+        outline-offset: 2px;
+      }
+      header,
+      main {
+        width: min(1240px, 100% - 56px);
+        margin: auto;
+      }
+      header,
+      .intro,
+      .flex,
+      .player,
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header span:first-child {
+        font-size: 20px;
+        letter-spacing: -0.045em;
+        font-weight: 800;
+      }
+      header a {
+        font-size: 13px;
+      }
+      header small {
+        margin-right: auto;
+        margin-left: 8px;
+      }
+      .intro {
+        padding: 24px 0;
+        flex-wrap: wrap;
+        gap: 18px;
+      }
+      .intro p {
+        margin-top: 6px;
+      }
+      .gold,
+      header b {
+        color: var(--gold);
+      }
+      .aqua {
+        color: var(--aqua);
+      }
+      #counts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 26px;
+      }
+      #counts strong {
+        font-size: 25px;
+        font-weight: 650;
+        display: block;
+        letter-spacing: -0.025em;
+      }
+      #counts small {
+        display: block;
+      }
+      #explain {
+        display: flex;
+        gap: 4px 16px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 10px 0 12px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      #explain span {
+        color: var(--soft);
+      }
+      #explain button {
+        padding: 2px 0;
+        border: 0;
+        color: var(--aqua);
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #explain button:hover {
+        color: var(--gold);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(276px, 29%) minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+        border-top: 1px solid var(--line);
+      }
+      aside {
+        padding-top: 18px;
+        position: sticky;
+        top: 0;
+        align-self: start;
+      }
+      #tools {
+        display: grid;
+        gap: 8px;
+      }
+      #search {
+        font-size: 16px;
+        background: var(--paper);
+      }
+      #tools .flex {
+        gap: 6px;
+      }
+      #tools select {
+        flex: 1;
+      }
+      #count {
+        font-size: 12px;
+        color: var(--soft);
+        white-space: nowrap;
+        min-width: 42px;
+        text-align: right;
+      }
+      #listhead {
+        margin: 16px 0 6px;
+      }
+      #list {
+        max-height: max(260px, min(724px, 100dvh - 187px));
+        overflow: auto;
+        scrollbar-width: thin;
+        border-top: 1px solid var(--line);
+        overscroll-behavior: contain;
+      }
+      .player {
+        width: 100%;
+        min-height: 48px;
+        border: none;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0;
+        text-align: left;
+        padding: 9px;
+        font-weight: 550;
+        line-height: 1.25;
+      }
+      .player span:first-child {
+        overflow-wrap: anywhere;
+      }
+      .player .team {
+        font-size: 11px;
+        font-weight: 450;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--soft);
+        margin-left: 5px;
+      }
+      .player span:last-child {
+        min-width: 22px;
+        text-align: right;
+      }
+      .player[aria-current="true"] {
+        background: #222b36;
+        border-left: 3px solid var(--gold);
+        padding-left: 6px;
+      }
+      .player:focus-visible {
+        outline-offset: -2px;
+      }
+      #none {
+        margin: 12px 1px;
+      }
+      #detail {
+        min-width: 0;
+        padding: 23px 0 16px;
+        scroll-margin-top: 8px;
+      }
+      #detail .title {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #name {
+        overflow-wrap: anywhere;
+      }
+      #meta {
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      #support {
+        font-size: 12px;
+        max-width: 46em;
+      }
+      #rates {
+        padding: 15px 0;
+        display: grid;
+        gap: 13px;
+      }
+      .rate {
+        display: grid;
+        grid-template-columns: 77px minmax(30px, 1fr) 82px 61px;
+        gap: 12px;
+        align-items: center;
+      }
+      .rate span {
+        font-size: 13px;
+      }
+      .rate span:nth-child(3),
+      .rate strong {
+        text-align: right;
+      }
+      .rate strong {
+        font-size: 19px;
+        letter-spacing: -0.03em;
+        line-height: 1.22;
+      }
+      .track {
+        position: relative;
+        background: #253041;
+        height: 10px;
+      }
+      .bar {
+        display: block;
+        height: 100%;
+        background: currentColor;
+      }
+      #note {
+        background: var(--paper);
+        border-left: 2px solid var(--gold);
+        padding: 12px 15px;
+        margin: 3px 0 16px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #e4ebf3;
+      }
+      #detail h3 {
+        margin: 19px 0 6px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      td.metric {
+        font-size: 13px;
+        text-align: left;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 0;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 0;
+      }
+      #compare {
+        table-layout: fixed;
+      }
+      #compare th:first-child {
+        width: 33%;
+      }
+      #compare tr:last-child td {
+        border-bottom: none;
+      }
+      #compare .nested {
+        padding-left: 14px;
+        color: var(--soft);
+      }
+      tr:hover td {
+        background: var(--paper);
+      }
+      #attempts td:first-child {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+      #attempts small {
+        display: block;
+      }
+      #attempts time {
+        display: block;
+        font:
+          12px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: var(--soft);
+      }
+      #attempts td:nth-child(2) {
+        max-width: 84px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #method {
+        margin: 0 0 56px;
+        border-top: 1px solid var(--line);
+        padding: 13px 0 0;
+      }
+      #method summary {
+        font-weight: 650;
+        min-height: 38px;
+        list-style: none;
+      }
+      summary::after {
+        content: "+";
+        color: var(--gold);
+        font-size: 20px;
+      }
+      details[open] summary::after {
+        content: "−";
+      }
+      #method p {
+        max-width: 78ch;
+        margin: 8px 0 13px;
+      }
+      #method code {
+        color: var(--text);
+        overflow-wrap: anywhere;
+        font-size: 12px;
+      }
+      #toggle {
+        display: none;
+      }
+      @media (max-width: 820px) {
+        header,
+        main {
+          width: calc(100% - 30px);
+        }
+        header {
+          padding: 10px 0;
+        }
+        .intro {
+          padding: 17px 0;
+          gap: 11px;
+        }
+        .intro p {
+          font-size: 12px;
+        }
+        #counts {
+          gap: 10px;
+          width: 100%;
+          text-align: left;
+        }
+        #counts strong {
+          font-size: 21px;
+        }
+        #counts small {
+          font-size: 10px;
+          letter-spacing: 0.04em;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        aside {
+          position: static;
+          padding-top: 12px;
+        }
+        #tools {
+          grid-template-columns: minmax(0, 1fr) max-content;
+          gap: 8px;
+        }
+        #tools .flex {
+          grid-row: 2;
+          grid-column: 1/-1;
+        }
+        #toggle {
+          display: block;
+          font-weight: 550;
+        }
+        #roster:not(.open) #tools .flex,
+        #roster:not(.open) #results {
+          display: none;
+        }
+        #list {
+          max-height: 46dvh;
+        }
+        #detail {
+          padding: 18px 0 12px;
+        }
+        #support {
+          font-size: 11px;
+        }
+        #note {
+          font-size: 13px;
+          padding: 10px;
+        }
+      }
+      @media (max-width: 480px) {
+        header small {
+          display: none;
+        }
+        .rate {
+          grid-template-columns: 63px minmax(24px, 1fr) 68px 53px;
+          gap: 7px;
+        }
+        .rate span {
+          font-size: 12px;
+        }
+        .rate strong {
+          font-size: 17px;
+        }
+        .track {
+          height: 8px;
+        }
+        td,
+        th {
+          padding: 7px 3px;
+        }
+        td,
+        .metric,
+        #attempts td:first-child,
+        #compare td {
+          font-size: 12px;
+        }
+        th {
+          font-size: 10px;
+          letter-spacing: 0.015em;
+        }
+        #compare .nested {
+          padding-left: 7px;
+        }
+        #compare td:first-child {
+          white-space: normal;
+        }
+      }
+      @media (max-width: 365px) {
+        #counts small {
+          font-size: 9px;
+        }
+        #compare th:first-child {
+          width: 29%;
+        }
+        #compare td:not(:first-child) {
+          font-size: 11px;
+        }
+        .rate {
+          grid-template-columns: 59px minmax(18px, 1fr) 59px 49px;
+          gap: 6px;
+        }
+        .rate strong {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span>data<b>ballr</b></span
+      ><small>NBA • Local review</small><a id="how" href="#method">How to read this</a>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Shooting audit</h1>
+          <p id="scope"></p>
+        </div>
+        <div id="counts" aria-label="Selected game sample">
+          <div><small>NBA 3PA</small><strong id="nba" class="aqua"></strong></div>
+          <div><small>PBP Stats 3PA</small><strong id="provider" class="gold"></strong></div>
+          <div><small>Team heaves</small><strong id="team"></strong></div>
+        </div>
+      </div>
+      <div id="explain">
+        <span id="equation"></span>
+        <button id="review" type="button"></button>
+      </div>
+      <div class="layout">
+        <aside id="roster" aria-label="Choose a player">
+          <div id="tools">
+            <input
+              type="search"
+              id="search"
+              autocomplete="off"
+              aria-label="Player name, team or NBA ID"
+              placeholder="Find a player or team"
+              aria-controls="results"
+            />
+            <button id="toggle" type="button" aria-expanded="false" aria-controls="results">
+              Players
+            </button>
+            <div class="flex">
+              <select id="filter" aria-label="Player filter">
+                <option value="all">All players</option>
+                <option value="diff">Different 3PA</option>
+                <option value="team">With team heaves</option>
+                <option value="residual">Gap after heaves</option>
+                <option value="corner">Different corner threes</option>
+                <option value="two">Different two-pointers</option>
+                <option value="pts">Different point totals</option>
+              </select>
+              <span id="count" role="status"></span>
+            </div>
+          </div>
+          <div id="results">
+            <div class="flex" id="listhead">
+              <small>Player</small><small title="PBP Stats attempts minus NBA attempts">3PA gap</small>
+            </div>
+            <p id="none" hidden>No matching players. Try another filter.</p>
+            <div id="list"></div>
+          </div>
+        </aside>
+        <section id="detail" aria-labelledby="name">
+          <div class="flex title">
+            <div>
+              <h2 id="name" tabindex="-1"></h2>
+              <p id="meta"></p>
+            </div>
+            <small>Three-point shooting</small>
+          </div>
+          <div id="rates"></div>
+          <p id="note"></p>
+          <table id="compare" aria-label="Game totals and matched rates">
+            <thead>
+              <tr>
+                <th>Measure</th>
+                <th class="aqua">NBA</th>
+                <th class="gold">PBP Stats</th>
+                <th title="PBP Stats minus NBA">Gap</th>
+              </tr>
+            </thead>
+            <tbody id="numbers"></tbody>
+          </table>
+          <p id="support"></p>
+          <h3 id="heaves"></h3>
+          <table id="attempts" aria-label="Team heaves for the selected player">
+            <thead>
+              <tr>
+                <th>NBA game</th>
+                <th>Team</th>
+                <th>Period</th>
+                <th>Clock</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="events"></tbody>
+          </table>
+          <details id="method">
+            <summary>How to read the comparison</summary>
+            <p id="universe"></p>
+            <p>
+              NBA uses official player game logs and shot locations. PBP Stats supplies the advanced
+              totals. Each gap is the provider value minus the NBA value. The bars show makes as a share
+              of attempts. When makes differ, the shot gap shows changes in makes and attempts separated
+              by a slash. Percentage gaps are in percentage points.
+            </p>
+            <p>
+              Team heaves are last-second attempts credited to a team. The NBA player log excludes them.
+              Compare the two player counts with the live box and the event list. A difference left after
+              counting heaves can reflect a change between the live box and the official log.
+            </p>
+            <p>
+              Both 3PA per 100 rates use the same offensive possessions. Both TS percentages use the
+              provider’s free-throw trips and deduct 0.8 points per technical trip. Only player shooting
+              counts and points change. The Skills dashboard uses its own TS calculation.
+            </p>
+            <p>This private comparison leaves the published feeds and ratings unchanged.</p>
+            <p>Summary SHA-256<br /><code id="digest"></code></p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <script id="data" type="application/json">
+      __SHOT_AUDIT_PAYLOAD__
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const data = JSON.parse($("data").textContent);
+      const fmt = (n) => n.toLocaleString("en-US");
+      const signed = (n, decimals = 0) => {
+        const absolute = Math.abs(n).toFixed(decimals);
+        return (Number(absolute) === 0 ? "" : n > 0 ? "+" : "−") + absolute;
+      };
+      const fraction = (n, d) => (d ? n / d : null);
+      const percentage = (x) => (x == null ? "—" : (100 * x).toFixed(1) + "%");
+      const fmtDate = (value) =>
+        new Date(value + "T12:00:00Z").toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+      const folded = (s) =>
+        s
+          .normalize("NFKD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]/gu, "");
+      const el = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        if (text != null) node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+      };
+      const diff = (r) => r.provider.fg3a - r.nba.fg3a;
+      const rows = data.rows.sort(
+        (a, b) => Math.abs(diff(b)) - Math.abs(diff(a)) || a.name.localeCompare(b.name, "en"),
+      );
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const total = (fn) => fmt(rows.reduce((n, r) => n + fn(r), 0));
+      const narrow = matchMedia("(max-width:820px)");
+      const number = (n) => (n == null ? "—" : n.toFixed(2));
+      const shot = (side, stem) => side[stem + "m"] + "/" + side[stem + "a"];
+      const pct3 = (side) => fraction(side.fg3m, side.fg3a);
+      const filters = {
+        all: () => true,
+        diff: (r) => !!diff(r),
+        team: (r) => !!r.heaves.length,
+        residual: (r) => !!r.extra,
+        corner: (r) => ["corner3a", "corner3m"].some((k) => r.nba[k] !== r.provider[k]),
+        two: (r) => ["fg2a", "fg2m"].some((k) => r.nba[k] !== r.provider[k]),
+        pts: (r) => r.nba.pts !== r.provider.pts,
+      };
+      let selected;
+      $("scope").textContent =
+        "2026–27 regular season · " + fmt(data.games) + " games through " + fmtDate(data.through);
+      $("nba").textContent = total((r) => r.nba.fg3a);
+      $("provider").textContent = total((r) => r.provider.fg3a);
+      $("team").textContent = total((r) => r.heaves.length);
+      $("digest").textContent = data.digest;
+      const liveReconciles = rows.every((r) => r.live + r.heaves.length === r.provider.fg3a);
+      const left = rows.filter(filters.residual).length;
+      $("equation").textContent = liveReconciles
+        ? total((r) => r.live) +
+          " live box attempts + " +
+          total((r) => r.heaves.length) +
+          " team heaves = " +
+          total((r) => r.provider.fg3a) +
+          " PBP Stats attempts."
+        : "Live box attempts and team heaves do not explain all PBP Stats attempts.";
+      $("review").textContent =
+        "Review " + fmt(left) + (left === 1 ? " player" : " players") + " with a gap after heaves";
+      $("review").hidden = !left;
+      $("review").onclick = () => {
+        $("search").value = "";
+        $("filter").value = "residual";
+        filter();
+        openList(true);
+        $("list").firstElementChild?.focus({ preventScroll: true });
+        $("tools").scrollIntoView({ block: "start" });
+      };
+      $("universe").textContent =
+        "The sample covers " +
+        fmt(rows.length) +
+        " players in " +
+        fmt(data.games) +
+        " of " +
+        fmt(data.available) +
+        " available games. The provider stores only aggregates. Assuming both feeds cover the same player appearances, only one set of games fits every game count.";
+      function clock(value) {
+        const match = /^PT(\d+)M([\d.]+)S$/.exec(value);
+        return match ? Number(match[1]) + ":" + Number(match[2]).toFixed(1).padStart(4, "0") : value;
+      }
+      function rate(label, side, cls) {
+        const node = el("div", null, "rate " + cls);
+        const track = el("div", null, "track");
+        const fill = el("div", null, "bar");
+        fill.style.width = 100 * (pct3(side) ?? 0) + "%";
+        track.append(fill);
+        node.append(
+          el("span", label),
+          track,
+          el("span", shot(side, "fg3")),
+          el("strong", percentage(pct3(side))),
+        );
+        return node;
+      }
+      function draw(row) {
+        selected = row;
+        const { name, team, gp, nba, provider, heaves, live, extra, tech, poss, trips } = row;
+        $("name").textContent = name;
+        $("meta").textContent = [team, gp + " game" + (gp === 1 ? "" : "s"), "NBA ID " + row.id]
+          .filter(Boolean)
+          .join(" · ");
+        $("rates").replaceChildren(rate("NBA", nba, "aqua"), rate("PBP Stats", provider, "gold"));
+        const n = heaves.length;
+        let pieces = [];
+        if (n > 0 && live + n === provider.fg3a) {
+          pieces.push(
+            "The live box has " +
+              live +
+              " attempts. Adding " +
+              n +
+              " team heave" +
+              (n === 1 ? " gives " : "s gives ") +
+              provider.fg3a +
+              ", the PBP Stats total.",
+          );
+          if (extra !== 0)
+            pieces.push(
+              "The official log differs from the live box by " + signed(nba.fg3a - live) + ".",
+            );
+        } else if (n || extra !== 0) {
+          pieces.push(
+            "The live box lists " +
+              live +
+              " attempts. Team heaves account for " +
+              n +
+              ". The remaining gap is " +
+              signed(extra) +
+              ".",
+          );
+        } else if (nba.fg3m !== provider.fg3m) {
+          pieces.push("The attempt counts match. The number of makes differs.");
+        } else if (nba.corner3a !== provider.corner3a || nba.corner3m !== provider.corner3m) {
+          pieces.push(
+            "The three-point totals match. The feeds split the shots between corner and arc differently.",
+          );
+        } else {
+          pieces.push("The three-point totals agree. No team heaves appear for this player.");
+        }
+        $("note").textContent = pieces.join(" ");
+        const shotRow = (key, label, nested = false) => {
+          const delta = provider[key + "a"] - nba[key + "a"];
+          const made = provider[key + "m"] - nba[key + "m"];
+          const value = made
+            ? signed(made) + "/" + signed(delta)
+            : delta
+              ? signed(delta) + " att."
+              : "0";
+          return [label, shot(nba, key), shot(provider, key), value, !!(delta || made), nested];
+        };
+        const rateRow = (label, read, percent = false) => {
+          const a = read(nba),
+            b = read(provider);
+          const display = percent ? percentage : number;
+          const gap =
+            a == null || b == null
+              ? "—"
+              : signed((b - a) * (percent ? 100 : 1), percent ? 1 : 2) + (percent ? " pp" : "");
+          return [
+            label,
+            display(a),
+            display(b),
+            gap,
+            parseFloat(gap.replace("−", "-")) !== 0 && gap !== "—",
+          ];
+        };
+        const lines = [
+          ["Points", nba.pts, provider.pts, signed(provider.pts - nba.pts), nba.pts !== provider.pts],
+          shotRow("fg", "Field goals"),
+          shotRow("fg2", "Two-pointers"),
+          shotRow("fg3", "Three-pointers"),
+          shotRow("corner3", "Corner", true),
+          shotRow("arc3", "Above break", true),
+          shotRow("ft", "Free throws"),
+          rateRow("3P%", pct3, true),
+          rateRow("3PA per 100", (s) => fraction(100 * s.fg3a, poss)),
+          rateRow("Matched TS%", (s) => fraction(s.pts - 0.8 * tech, 2 * (s.fga + trips)), true),
+        ];
+        $("numbers").replaceChildren(
+          ...lines.map(([label, a, b, gap, changed, nested]) => {
+            const tr = el("tr");
+            tr.append(
+              el("td", label, "metric" + (nested ? " nested" : "")),
+              el("td", a),
+              el("td", b),
+              el("td", gap, changed ? "gold" : ""),
+            );
+            return tr;
+          }),
+        );
+        $("support").textContent =
+          "Held fixed in both rates · " +
+          fmt(poss) +
+          " offensive possessions · " +
+          fmt(trips) +
+          " free-throw trips · " +
+          fmt(tech) +
+          " technical trips";
+        $("heaves").textContent = "Team heaves · " + n;
+        $("attempts").hidden = n === 0;
+        $("events").replaceChildren(
+          ...heaves.map(([date, id, action, period, time, abbr]) => {
+            const tr = el("tr");
+            const game = el("td", id);
+            const day = el("time", fmtDate(date));
+            day.dateTime = date;
+            game.append(day);
+            tr.append(
+              game,
+              el("td", abbr),
+              el("td", period > 4 ? "OT" + (period - 4) : "Q" + period),
+              el("td", clock(time)),
+              el("td", action),
+            );
+            return tr;
+          }),
+        );
+        for (const button of $("list").children)
+          button.setAttribute("aria-current", String(button.dataset.id === String(row.id)));
+      }
+      function openList(open) {
+        $("roster").classList.toggle("open", open);
+        $("toggle").setAttribute("aria-expanded", String(open));
+        $("toggle").textContent = open ? "Close" : "Players";
+      }
+      function choose(r) {
+        draw(r);
+        if (location.hash !== "#player-" + r.id) location.hash = "player-" + r.id;
+        if (narrow.matches) {
+          openList(false);
+          $("search").blur();
+          $("name").focus({ preventScroll: true });
+          $("tools").scrollIntoView({ block: "start" });
+        }
+      }
+      function filter() {
+        const q = folded($("search").value);
+        const result = rows.filter(
+          (r) =>
+            filters[$("filter").value](r) &&
+            (!q || folded(r.name + " " + r.team).includes(q) || String(r.id).startsWith(q)),
+        );
+        $("count").textContent = fmt(result.length) + " / " + fmt(rows.length);
+        $("none").hidden = !!result.length;
+        $("list").replaceChildren(
+          ...result.map((r) => {
+            const button = el("button", null, "player");
+            button.type = "button";
+            button.dataset.id = r.id;
+            button.setAttribute("aria-current", String(r === selected));
+            const label = el("span", r.name);
+            label.append(el("span", r.team, "team"));
+            button.append(label, el("span", signed(diff(r)), diff(r) ? "gold" : ""));
+            button.onclick = () => choose(r);
+            return button;
+          }),
+        );
+        $("list").scrollTop = 0;
+      }
+      function follow() {
+        if (location.hash === "#method") {
+          $("method").open = true;
+          $("method").scrollIntoView({ block: "start" });
+          return;
+        }
+        const id = Number(location.hash.match(/^#player-(\d+)$/)?.[1]);
+        const row = byId.get(id) || byId.get(203999) || rows[0];
+        if (row !== selected) draw(row);
+      }
+      $("how").onclick = () => {
+        $("method").open = true;
+        openList(false);
+      };
+      $("search").onfocus = () => openList(true);
+      $("search").onclick = () => openList(true);
+      $("search").oninput = () => {
+        openList(true);
+        filter();
+      };
+      $("search").onkeydown = (e) => {
+        if (e.key === "Enter") $("list").firstElementChild?.click();
+        if (e.key === "ArrowDown") {
+          $("list").firstElementChild?.focus();
+          e.preventDefault();
+        }
+        if (e.key === "Escape") openList(false);
+      };
+      $("list").onkeydown = (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          (e.key === "ArrowDown"
+            ? e.target.nextElementSibling
+            : e.target.previousElementSibling
+          )?.focus();
+        }
+      };
+      $("filter").onchange = filter;
+      $("toggle").onclick = () => openList(!$("roster").classList.contains("open"));
+      window.addEventListener("hashchange", follow);
+      draw(byId.get(203999) || rows[0]);
+      filter();
+      follow();
+    </script>
+  </body>
+</html>

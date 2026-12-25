@@ -46,7 +46,9 @@ arguments are in `step_commands()`; each step's output is in
 season:
 
 - Break-evens and lane point prices: the 2022-26 window. 2026-27 rows carry
-  `source = box_estimated`.
+  `source = box_estimated`. The explorer keeps full precision for these
+  rows' workload, turnover rates, break-evens, centres and lane prices.
+  The page recomputes rates from these inputs before rounding for display.
 - Self-created / assisted / potential-assist estimator: labels and CV through
   2026.
 - Transition calibration, playtype role calibration, lineup role alphas: as

@@ -1,5 +1,10 @@
 # RAPM Table Registry
 
+Use the [maintained RAPM library](RAPM_LIBRARY.md) for the current product,
+rebuild procedure, coverage by season, peaks, decades and career fits. This registry also tracks retired,
+internal and development models. The generated status of an experiment does
+not control the player or league menus.
+
 The RAPM registry is the machine-readable inventory for every table we may
 eventually expose through an API. It separates a table's basketball meaning,
 model status, artifact status, release window, and exact model specification.

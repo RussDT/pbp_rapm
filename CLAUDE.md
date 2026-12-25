@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+For maintained rolling RAPM, career comparisons and the daily player and league feeds, follow [RAPM library](nba_pipeline/docs/RAPM_LIBRARY.md). The research registry includes historical experiments. Only the verified release determines active tables. Keep predictive VPM separate from earlier VPM-labeled decomposition files.
+
+An exact RAPM replay verifies the fit. To check which team and players received the points, use the private [score audit](nba_pipeline/docs/RAPM_SOURCE_CHECKS.md). Keep its comparison outputs separate from release inputs.
+
+The [R2 reader](nba_pipeline/docs/VPM_DAILY_RUNNER.md#known-limits) can resume a failed object read when Wrangler supplies a new OAuth token. A persistent login failure needs the owner.
+
 ## Pregame VPM implementation authorized (2026-10-21)
 
 Owner authorized the new plan. Canonical nba_pipeline/docs/VPM_PREGAME_BUILD_STATUS.md:187 neutral-core files/301706 player-games,33 tests, v66 dynamic solver and native admission gate13942 games.49 false legacy exposures removed. Source-clean measurement/parameter gates (211 scoring-completeness cases plus2014–15 warm-up), full defensive/MPG/entrant/static-cut adapters and actual A/B VPM fits remain pending. Old annual parameters are transported, not refitted; no superiority or neutral-source parity claim. The15-minute continuation advances the plan; selected v61 and2027 remain protected.

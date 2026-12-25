@@ -4,6 +4,20 @@ Builds the current-season, full-feature Parent VPM from the Cloudflare R2 feed
 and publishes it to `nbarapm.com/datasets/VPMPreview`. It only applies frozen
 models to new games. It never fits a mapper, a prior or an SQ model.
 
+The optional [impact handoff](VPM_DAILY_IMPACT.md) runs after preview readback
+and pruning. That step updates the [RAPM library](RAPM_LIBRARY.md) and player
+histories, career comparisons, verified scoring rates and the VPM contract book. It uses the
+same schedule. The forecast and RAPM fits belong to that separate step.
+
+The preview describes the EPM cache used for shot quality. The date in
+`metadata.sq_policy` is the latest eligible **request** in that run's
+`current_sq_<tag>_v1/receipt.json`. Each shot still uses the player's last
+available snapshot strictly before the game. Missing values stay missing.
+The description omits the date if the receipt does not establish it. For
+older previews, use the matching receipt. Some descriptions kept a fixed
+September 20 date after the cache advanced to November 1. Existing boards
+and their player values are unchanged.
+
 ## Schedule
 
 launchd job `com.russellthomas.vpm-daily`
@@ -159,7 +173,12 @@ The daily builder uses this reporting baseline automatically for future dates.
   `CLOUDFLARE_API_TOKEN` is set. A read-only R2 token would be sturdier.
   Under launchd, wrangler runs from the `~/Library/Caches` mirror described
   above. If the OAuth login lapses, the nightly log shows wrangler's redacted
-  error. Re-signing in (`wrangler login`) is an owner step.
+  error. If an object read or listing returns HTTP 401, the reader can ask the
+  same Wrangler command for its OAuth token once and retry the identical GET
+  only when both responses identify OAuth and the value changes. Threads share
+  the result for a minute. The same rate and attempt limits apply. HTTP 403
+  and explicit API tokens never trigger that check. Re-signing in
+  (`wrangler login`) is an owner step.
 - A date with no games the night before has not been exercised end to end.
 - SEASON is fixed at 2027; the runner refuses other seasons.
 - The frozen Oct-1 mapper, SQ models and `current_model.json` are not refreshed.

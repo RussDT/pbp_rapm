@@ -1,8 +1,14 @@
 # RAPM Table Catalog and Calculation Queue
 
-Last audited: 2026-09-04
+For current and historical tables use the [maintained RAPM library](RAPM_LIBRARY.md).
+This document records the September 4, 2026 research inventory and calculation
+queue. Its remaining work and table names describe that snapshot. The VPM
+in earlier decomposition tables is separate from today's predictive VPM.
 
-## The Short Answer
+The maintained release contains the ID-based peaks, decade and career fits.
+Earlier name-based rankings and the original lifetime tables stay archived.
+
+## September research decisions
 
 The old Alt3 and Alt3 EFG-value tables are legacy/audit surfaces. Owner decision
 2026-09-03: **Net DECOMP is the forward explanatory product.** Its accounting

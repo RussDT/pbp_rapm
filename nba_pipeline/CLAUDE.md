@@ -1,5 +1,11 @@
 # NBA RAPM Pipeline
 
+For maintained rolling RAPM, career comparisons and the daily player and league feeds, follow [RAPM library](docs/RAPM_LIBRARY.md). The research registry includes historical experiments. Only the verified release determines active tables. Keep predictive VPM separate from earlier VPM-labeled decomposition files.
+
+An exact RAPM replay verifies the fit. To check which team and players received the points, use the private [score audit](docs/RAPM_SOURCE_CHECKS.md). Keep its comparison outputs separate from release inputs.
+
+The [R2 reader](docs/VPM_DAILY_RUNNER.md#known-limits) can resume a failed object read when Wrangler supplies a new OAuth token. A persistent login failure needs the owner.
+
 ## Agent Ops Workflow
 
 - Treat `nba_pipeline/docs/` as this repo's FreshDocs surface. Start with `nba_pipeline/docs/README.md`.
