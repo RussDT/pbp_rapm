@@ -51,6 +51,11 @@ LANES = ("sc", "bp")
 # The 2002 playoff archive lists every Charlotte event twice, the second time
 # under the later New Orleans team id, which also breaks up its possessions.
 CHARLOTTE_2002, NEW_ORLEANS_ID = 1610612766, 1610612740
+# NBA team ids run in this order from 1610612737.
+TEAM_CODES = (
+    "ATL BOS CLE NOP CHI DAL DEN GSW HOU LAC LAL MIA MIL MIN BKN NYK ORL IND PHI PHX "
+    "POR SAC SAS OKC TOR UTA MEM WAS DET CHA"
+).split()
 TRACKING_NAMES = {"enes kanter": "enes freedom", "juan hernangomez": "juancho hernangomez"}
 
 
@@ -579,15 +584,26 @@ def assemble(args: argparse.Namespace, parts: list[dict[str, Any]]) -> dict[str,
     }
 
 
+def team_code(team: float, season: int) -> str | None:
+    """Today's code for the franchise, except the first Charlotte Hornets (now NOP) as CHH."""
+    if not np.isfinite(team):
+        return None
+    code = TEAM_CODES[int(team) - 1610612737]
+    return "CHH" if code == "CHA" and season <= 2002 else code
+
+
 def payload(result: dict[str, Any], last_season: int) -> dict[str, Any]:
     """The compact file the API reads: column names once, then one array per player-season."""
     columns = [
-        "season", "player_id", "name", "games", *FIELDS,
+        "season", "player_id", "name", "team", "games", *FIELDS,
         *[f"raw_{field}" for field in ADJUSTED],
         "adjust_ts", "adjust_sc", "adjust_bp", "turnover_source", "role_source",
     ]
     rows = result["rows"]
     rows = rows[rows["off_poss"].gt(0) & rows["fga"].gt(0)]
+    rows = rows.assign(
+        team=[team_code(team, season) for team, season in zip(rows["team"], rows["season"])]
+    )
     table = []
     for record in rows[columns].itertuples(index=False, name=None):
         table.append(

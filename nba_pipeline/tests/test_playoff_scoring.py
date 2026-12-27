@@ -98,3 +98,11 @@ def test_putbacks_need_the_shooters_own_rebound_in_the_same_period():
         }
     )
     assert playoff.putbacks(raw).to_dict() == {9: 1}
+
+
+def test_teams_read_as_todays_franchise_except_the_first_hornets():
+    assert playoff.team_code(1610612747.0, 2010) == "LAL"
+    assert playoff.team_code(1610612760.0, 1998) == "OKC"
+    assert playoff.team_code(1610612766.0, 2002) == "CHH"
+    assert playoff.team_code(1610612766.0, 2016) == "CHA"
+    assert playoff.team_code(float("nan"), 2016) is None
