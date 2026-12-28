@@ -34,6 +34,14 @@ PRESSURE_KNOTS = (0.0, 0.5, 1.0, 2.0, 4.0)
 PRESSURE_CAP = 8.0
 SECONDS_PER_COMBINED_POSSESSION = 14.4
 
+# Upper edges, in seconds left in the period when the possession starts. Narrow
+# near the buzzer, where there may not be time for a normal shot.
+PERIOD_CLOCK_EDGES = (
+    3.0, 6.0, 10.0, 15.0, 20.0, 24.0, 30.0, 35.0, 45.0, 60.0, 90.0,
+    120.0, 180.0, 300.0, 480.0, 719.5, 720.0,
+)
+PERIOD_CLOCK_PREFIX = "period_clock_le_"
+
 
 @dataclass(frozen=True)
 class RubberbandBasis:
@@ -219,3 +227,24 @@ def build_rubberband_basis(df: pd.DataFrame, model: str) -> RubberbandBasis:
         return _smooth_surface_basis(df)
     raise ValueError(f"Unknown rubberband model: {model}")
 
+
+
+def build_period_clock_basis(df: pd.DataFrame) -> RubberbandBasis:
+    """One indicator per band of period clock left when the possession starts.
+
+    The rubberband surfaces are zero at a tie, so they cannot describe the drop
+    in scoring when little time is left in any quarter. These bands can. Every
+    possession is in exactly one band. Empty bands are dropped.
+    """
+
+    seconds = pd.to_numeric(df["pre_period_clock_seconds"], errors="coerce").to_numpy(dtype=float)
+    if np.isnan(seconds).any():
+        raise ValueError("Period clock bands require pre_period_clock_seconds on every row.")
+    edges = np.asarray(PERIOD_CLOCK_EDGES)
+    band = np.searchsorted(edges, np.clip(seconds, 0.0, edges[-1]), side="left")
+    used = np.unique(band)
+    matrix = csr_matrix(
+        (np.ones(len(band)), (np.arange(len(band)), np.searchsorted(used, band))),
+        shape=(len(band), len(used)),
+    )
+    return RubberbandBasis(matrix, tuple(f"{PERIOD_CLOCK_PREFIX}{edges[i]:g}" for i in used))

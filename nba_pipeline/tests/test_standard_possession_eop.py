@@ -1,6 +1,9 @@
 import pandas as pd
 
-from nba_pipeline.scripts.process_rapm_blocks.common import prepare_standard_possession_df
+from nba_pipeline.scripts.process_rapm_blocks.common import (
+    prepare_standard_possession_df,
+    restore_lineups_at_buzzer,
+)
 
 
 def _row(**overrides):
@@ -252,3 +255,43 @@ def test_offensive_rebound_after_missed_final_ft_does_not_end_on_miss():
     assert not out.loc[0, "End_of_Possession"]
     assert out.loc[0, "poss_offense"] == "Home"
     assert out.loc[2, "End_of_Possession"]
+
+
+def test_missed_buzzer_shot_closes_the_period_possession():
+    # The team rebound is logged at 0:00, so prev_seconds is 0 on EndOfPeriod.
+    for rebound in ("THUNDER Rebound", "THUNDER Offensive Rebound", ""):
+        out = _prepare([
+            _row(event_type="MAKE", visitor_description="Mason 1' Layup (2 PTS)", period=1),
+            _row(event_type="MISS", home_description="MISS Durant 30' 3PT Jump Shot", period=1),
+            _row(event_type="Rebound", home_description=rebound,
+                 Prev_home_desc="MISS Durant 30' 3PT Jump Shot", period=1),
+            _row(event_type="EndOfPeriod", prev_seconds=0, period=1),
+            _row(event_type="MAKE", visitor_description="Mason 1' Layup (4 PTS)", period=2),
+        ])
+        assert out["End_of_Possession"].tolist() == [True, False, False, True, True]
+        assert out.loc[3, "poss_offense"] == "Home"
+        assert out.loc[3, "O1"] == 101
+        assert out.loc[4, "poss_offense"] == "Away"
+
+
+def test_buzzer_make_is_not_closed_twice():
+    out = _prepare([
+        _row(event_type="MISS", home_description="MISS Durant 18' Jump Shot", period=1),
+        _row(event_type="Rebound", visitor_description="Mason REBOUND (Off:0 Def:1)",
+             Prev_home_desc="MISS Durant 18' Jump Shot", period=1),
+        _row(event_type="MAKE", visitor_description="Mason 30' 3PT Jump Shot (3 PTS)", period=1),
+        _row(event_type="EndOfPeriod", prev_seconds=0, period=1),
+    ])
+    assert out["End_of_Possession"].tolist() == [False, True, True, False]
+
+
+def test_rows_at_the_buzzer_use_lineups_from_before_it():
+    next_period = {f"h{i}": 110 + i for i in range(1, 6)} | {f"a{i}": 210 + i for i in range(1, 6)}
+    out = restore_lineups_at_buzzer(pd.DataFrame([
+        _row(event_type="Rebound", time_quarter="0:04", period=1),
+        _row(event_type="MISS", time_quarter="0:00", period=1, **next_period),
+        _row(event_type="EndOfPeriod", time_quarter="0:00", period=1, **next_period),
+        _row(event_type="StartOfPeriod", time_quarter="12:00", period=2, **next_period),
+    ]))
+    assert out["h1"].tolist() == [101, 101, 101, 111]
+    assert out["a5"].tolist() == [205, 205, 205, 215]

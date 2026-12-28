@@ -131,6 +131,7 @@ This directory is the canonical FreshDocs surface for `/Users/russellthomas/Docs
   adaptive young-player precision challenger
 - [Clock-Aware Rubberband Adjustment](./RUBBERBAND_ADJUSTMENT.md)
 - [Rubberband Era Stability](./RUBBERBAND_ERA_STABILITY.md)
+- [Period-Clock Adjustment](./PERIOD_CLOCK_ADJUSTMENT.md) - opt-in `rapm.py --period-clock`, the buzzer possession and lineup fixes, and what each one moves
 - [Home-Court RAPM Adjustment](./HOMECOURT_ADJUSTMENT.md)
 - [Playoff Handling In Multi-Year RAPM](./PLAYOFF_HANDLING.md)
 - [NBA Playoff Droppers: Translation, Archetypes, and Exposure](./PLAYOFF_DROPPERS.md) — walk-forward player-history, offensive/defensive archetype, environment-change, and rotation-survival baseline

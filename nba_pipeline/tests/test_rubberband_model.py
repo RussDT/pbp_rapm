@@ -4,6 +4,7 @@ from scipy.sparse import csr_matrix
 
 from nba_pipeline.scripts import rapm
 from nba_pipeline.scripts.rubberband_model import (
+    build_period_clock_basis,
     build_rubberband_basis,
     compute_pre_possession_clock_state,
 )
@@ -182,3 +183,44 @@ def test_output_suffix_marks_legacy_only():
         )
         == "all_pure_rb_legacy"
     )
+
+
+def test_period_clock_bands_cover_every_possession_once():
+    frame = pd.DataFrame({"pre_period_clock_seconds": [0, 3, 3.5, 24, 25, 719, 720, 300]})
+    basis = build_period_clock_basis(frame)
+    dense = basis.matrix.toarray()
+    np.testing.assert_allclose(dense.sum(axis=1), 1.0)
+    picked = [basis.feature_names[i] for i in dense.argmax(axis=1)]
+    assert picked == [
+        "period_clock_le_3", "period_clock_le_3", "period_clock_le_6", "period_clock_le_24",
+        "period_clock_le_30", "period_clock_le_719.5", "period_clock_le_720", "period_clock_le_300",
+    ]
+
+
+def test_period_clock_keeps_late_scoring_drop_out_of_player_ratings():
+    # Player 1 has no effect but starts most of his possessions near the buzzer.
+    seconds = np.array([2] * 900 + [400] * 100 + [2] * 100 + [400] * 900)
+    on_ball = np.array([1] * 1000 + [0] * 1000)
+    y = np.where(seconds == 2, -0.8, 0.0)
+    y = y - y.mean()
+    defense = np.ones(len(y))
+    X = csr_matrix(np.column_stack([on_ball, 1 - on_ball, defense]).astype(float))
+    mapping = {"1_off": 0, "2_off": 1, "3_def": 2}
+
+    before = rapm.solve_rapm_coefficients(X, y, dict(mapping), ["1", "2", "3"], alpha_offense=10)
+    meta = {}
+    clocked = dict(mapping)
+    X_clock = rapm.append_period_clock_features(
+        X, pd.DataFrame({"pre_period_clock_seconds": seconds}), clocked, meta
+    )
+    after = rapm.solve_rapm_coefficients(X_clock, y, clocked, ["1", "2", "3"], alpha_offense=10)
+
+    assert before[0] < -0.2
+    np.testing.assert_allclose(after[:2], 0.0, atol=1e-4)
+    assert meta["period_clock"]["possessions"] == [1000, 1000]
+
+
+def test_period_clock_output_suffix_is_separate_and_off_by_default():
+    base = dict(pure=True, rubberband=True, season_effects=True)
+    assert rapm.build_output_suffix("all", **base) == "all_pure_rb_se"
+    assert rapm.build_output_suffix("all", period_clock=True, **base) == "all_pure_rb_clk_se"

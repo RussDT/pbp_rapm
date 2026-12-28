@@ -37,9 +37,19 @@ from dotenv import load_dotenv
 from supabase import create_client, Client
 
 try:
-    from .rubberband_model import build_rubberband_basis, compute_pre_possession_clock_state
+    from .rubberband_model import (
+        PERIOD_CLOCK_PREFIX,
+        build_period_clock_basis,
+        build_rubberband_basis,
+        compute_pre_possession_clock_state,
+    )
 except ImportError:  # Direct script execution from nba_pipeline/scripts.
-    from rubberband_model import build_rubberband_basis, compute_pre_possession_clock_state
+    from rubberband_model import (
+        PERIOD_CLOCK_PREFIX,
+        build_period_clock_basis,
+        build_rubberband_basis,
+        compute_pre_possession_clock_state,
+    )
 
 # Get the pipeline root directory (parent of scripts/)
 SCRIPT_DIR = Path(__file__).parent
@@ -232,6 +242,7 @@ def build_output_suffix(
     pure: bool = False,
     rubberband: bool = False,
     rubberband_model: str = 'smooth',
+    period_clock: bool = False,
     season_effects: bool = False,
     fixed_season_effects: bool = False,
     ps_prior: bool = False,
@@ -261,6 +272,8 @@ def build_output_suffix(
         parts.append("rb")
         if rubberband_model == 'legacy':
             parts.append("legacy")
+    if period_clock:
+        parts.append("clk")
     if season_effects:
         parts.append("se")
     if fixed_season_effects:
@@ -2807,6 +2820,37 @@ def build_design_matrix_with_smooth_rubberband(
     )
     return X, pts, feature_meta
 
+
+def append_period_clock_features(X, df, player_to_col, feature_meta):
+    """Append unpenalized period-clock bands and register their columns."""
+
+    basis = build_period_clock_basis(df)
+    for offset, feature_name in enumerate(basis.feature_names):
+        player_to_col[feature_name] = X.shape[1] + offset
+    feature_meta['period_clock'] = {
+        'feature_names': list(basis.feature_names),
+        'possessions': np.asarray(basis.matrix.sum(axis=0)).ravel().astype(int).tolist(),
+    }
+    logging.info("Added %d period-clock bands", len(basis.feature_names))
+    return hstack([X, basis.matrix], format="csr")
+
+
+def save_period_clock_analysis(beta, player_to_col, period_clock_meta, output_dir, prefix):
+    """Save the fitted clock curve, in points per 100 versus the average possession."""
+
+    names = period_clock_meta['feature_names']
+    possessions = np.asarray(period_clock_meta['possessions'], dtype=np.float64)
+    effects = np.array([beta[player_to_col[name]] for name in names]) * 100.0
+    effects = effects - np.average(effects, weights=possessions)
+    output_file = output_dir / f"{prefix}_period_clock_effects.csv"
+    pd.DataFrame({
+        'max_seconds_left_at_start': [float(name[len(PERIOD_CLOCK_PREFIX):]) for name in names],
+        'possessions': possessions.astype(int),
+        'effect_per_100': effects.round(3),
+    }).to_csv(output_file, index=False)
+    logging.info(f"Saved period-clock effects to {output_file}")
+
+
 ###############################################################################
 # 4) SIMPLIFIED ALTERNATING RIDGE REGRESSION
 ###############################################################################
@@ -3062,7 +3106,7 @@ def joint_generalized_rapm(
             if not rubberband:
                 raise ValueError("Rubberband feature found while rubberband mode is disabled.")
             penalties[index] = float(actual_alpha_rb)
-        # Season and age fixed effects intentionally remain unpenalized.
+        # Season, age, and period-clock effects intentionally remain unpenalized.
 
     penalized = np.where(penalties > 0)[0]
     penalty_matrix = coo_matrix(
@@ -3104,10 +3148,11 @@ def solve_rapm_coefficients(
     rubberband_model='legacy',
     **kwargs,
 ):
-    """Route smooth rubberband solves to the exact joint ridge objective."""
+    """Route smooth rubberband and period-clock solves to the joint ridge objective."""
 
     use_joint = (
         (kwargs.get('rubberband', False) and rubberband_model == 'smooth')
+        or any(name.startswith(PERIOD_CLOCK_PREFIX) for name in player_to_col)
         or kwargs.get('off_penalty_multipliers') is not None
         or kwargs.get('def_penalty_multipliers') is not None
     )
@@ -3802,6 +3847,7 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
                         publish_to_rapms=False, publish_name=None,
                         timedecay=False, half_life=None,
                         rubberband=False, alpha_rb=None, rubberband_model='smooth',
+                        period_clock=False,
                         season_effects=False,
                         fixed_season_baselines=None,
                         ps_prior=False,
@@ -3899,6 +3945,8 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
         if rubberband_model not in {'smooth', 'legacy'}:
             raise ValueError(f"Unsupported rubberband model: {rubberband_model}")
         mode_str += f" - RUBBERBAND ({rubberband_model.upper()})"
+    if period_clock:
+        mode_str += " - PERIOD CLOCK"
     if season_effects:
         mode_str += " - SEASON FE"
     if fixed_season_baselines is not None:
@@ -4086,6 +4134,9 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
             strength_sensitivity_payload=strength_sensitivity_payload,
             strength_sensitivity_feature_scale=strength_sensitivity_feature_scale,
         )
+
+    if period_clock:
+        X = append_period_clock_features(X, df_transformed, player_to_col, feature_meta)
 
     fixed_offset_rows = []
     total_fixed_offset = np.zeros(len(y), dtype=np.float64)
@@ -4704,6 +4755,7 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
             pure=pure,
             rubberband=rubberband,
             rubberband_model=rubberband_model,
+            period_clock=period_clock,
             season_effects=season_effects,
             fixed_season_effects=fixed_season_baselines is not None,
             ps_prior=ps_prior,
@@ -4739,6 +4791,7 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
             pure=pure,
             rubberband=rubberband,
             rubberband_model=rubberband_model,
+            period_clock=period_clock,
             season_effects=season_effects,
             fixed_season_effects=fixed_season_baselines is not None,
             ps_prior=ps_prior,
@@ -4795,6 +4848,14 @@ def run_simplified_rapm(input_files, name_map_file=None, pure=False,
             rb_output_dir,
             rb_prefix,
             rubberband_model=rubberband_model,
+        )
+    if period_clock:
+        save_period_clock_analysis(
+            beta,
+            player_to_col,
+            feature_meta['period_clock'],
+            output_file.parent,
+            output_file.stem.replace("_results", ""),
         )
     if season_effects and feature_meta['season_effects'].get('enabled'):
         se_output_dir = output_file.parent
@@ -5030,6 +5091,10 @@ Examples:
                        type=float,
                        default=None,
                        help='Rubberband regularization alpha (default: 100 smooth, 10 legacy).')
+
+    parser.add_argument('--period-clock',
+                       action='store_true',
+                       help='Adjust for time left in the quarter when the possession starts (unpenalized bands). Adds a clk filename token and writes *_period_clock_effects.csv.')
 
     parser.add_argument('--season-effects', '-se',
                        action='store_true',
@@ -5302,6 +5367,7 @@ Examples:
                                   rubberband=args.rubberband,
                                   alpha_rb=args.alpha_rb,
                                   rubberband_model=args.rubberband_model,
+                                  period_clock=args.period_clock,
                                   season_effects=args.season_effects,
                                   fixed_season_baselines=fixed_season_baselines,
                                   ps_prior=args.ps_prior,
