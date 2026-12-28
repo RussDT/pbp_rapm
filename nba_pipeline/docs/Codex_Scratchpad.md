@@ -5,6 +5,7 @@ Short-term session memory. Durable rules belong in AGENTS.md / CLAUDE.md.
 ## 2026-12-28 — Buzzer possessions, buzzer lineups and `--period-clock`
 
 - Processed files dropped a period's last possession when it ended in a buzzer miss, and rows at 0:00 carried the next period's lineups. Both are fixed in `process_rapm_blocks/common.py`. `rapm.py --period-clock` is new and off by default. Canonical `PERIOD_CLOCK_ADJUSTMENT.md`.
+- `apply_cloud_lineups.py` puts the databallr ten on raw rows and runs in the daily job after the lineup repair. Canonical `CLOUD_LINEUPS.md`.
 - Still open: no production file was rebuilt. The daily job rebuilds only the current season, so completed seasons need one rebuild or multi-season solves will mix old and new files. `03_run_rapm_analysis.py` does not pass `--period-clock` yet.
 
 ## 2026-11-25 — Nightly VPM fixed: node refused under ~/Documents under launchd

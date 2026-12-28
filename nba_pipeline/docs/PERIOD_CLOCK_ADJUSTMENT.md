@@ -37,6 +37,10 @@ python nba_pipeline/scripts/rapm.py RAPM 24 26 ALL \
    82% of the time. After the fix it is 98% to 100%. This changes the lineup on
    about 1,500 to 1,800 existing possessions per regular season.
 
+Lineups now come from the databallr plays when a game lines up, and fix 2 covers
+only the games that keep our own. See [databallr Lineups](./CLOUD_LINEUPS.md).
+The numbers below were measured with our own repaired lineups.
+
 Total points per season stay within 7 of the old files. Fifteen of the 1.3 million
 old terminal rows are no longer terminal.
 

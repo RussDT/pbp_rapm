@@ -221,6 +221,16 @@ log "[$(date +%H:%M:%S)] Repairing regular-season lineups..."
 run $PYTHON_PATH "$SCRIPTS_DIR/repair_modern_raw_lineups.py" \
     --start-year "$SEASON_YEAR" --end-year "$SEASON_YEAR" --season-types rs --promote
 
+# 1c. Use the databallr play-by-play lineups where they line up with our rows.
+#     A late or missing game keeps our own lineups and is retried tomorrow, so
+#     this step never blocks the update (docs/CLOUD_LINEUPS.md).
+log ""
+log "[$(date +%H:%M:%S)] Applying databallr lineups..."
+(
+    set -o pipefail
+    run $PYTHON_PATH "$SCRIPTS_DIR/apply_cloud_lineups.py" "$SEASON_YY" ALL
+) || log "  WARNING: databallr lineups step failed; continuing with our own lineups"
+
 # 2. Enrich with ShotQuality data (adds initial_ev, transition, etc.)
 # The enrichment script processes both NBA<yy>.parquet and NBA<yy>_PS.parquet.
 log ""
