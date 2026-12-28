@@ -389,6 +389,69 @@ def fill_blank_terminal_offense_from_previous_terminal(nba_df, group_cols):
     return nba_df
 
 
+def restore_lineups_at_buzzer(nba_df):
+    """
+    Give rows logged at 0:00 the lineups from the last row with time left.
+
+    Raw rows at 0:00 usually already list the next period's starters, so buzzer
+    shots and period-ending possessions were credited to players who were not
+    on the floor. Rows whose lineups came with the play (databallr lineups, see
+    apply_cloud_lineups.py and the VPM nightly) are already right and are left
+    alone. Edits in place.
+    """
+    needed = {'game_id', 'period', 'time_quarter'}
+    lineup_cols = [f"{side}{i}" for side in "ha" for i in range(1, 6) if f"{side}{i}" in nba_df.columns]
+    if not needed.issubset(nba_df.columns) or not lineup_cols:
+        return nba_df
+
+    at_buzzer = nba_df['time_quarter'].astype(str).str.strip().isin(["0:00", "00:00"])
+    if 'lineup_source' in nba_df.columns:
+        at_buzzer &= ~nba_df['lineup_source'].eq("cloud")
+    if 'cloud_lineup_valid' in nba_df.columns:
+        at_buzzer &= ~nba_df['cloud_lineup_valid'].eq(True)
+    position = pd.Series(np.arange(len(nba_df)), index=nba_df.index, dtype=float)
+    source = (
+        position.where(~at_buzzer)
+        .groupby([nba_df['game_id'], nba_df['period']], sort=False)
+        .ffill()[at_buzzer]
+        .dropna()
+    )
+    nba_df.loc[source.index, lineup_cols] = nba_df[lineup_cols].iloc[source.astype(int)].to_numpy()
+    print(f"      Restored pre-buzzer lineups on {len(source)} rows logged at 0:00")
+    return nba_df
+
+
+def close_final_possession_at_buzzer(nba_df):
+    """
+    Close a period's last possession when its final shot misses at the buzzer.
+
+    The team rebound after a missed buzzer shot is logged at 0:00, so the
+    ``EndOfPeriod`` rule that needs time left on the previous row never fires.
+    The miss then ran into the first possession of the next period, while a
+    buzzer make was counted as its own possession. This marks the
+    ``EndOfPeriod`` row terminal when the period still has a shot or free throw
+    that no earlier row closed. Requires ``End_of_Possession``; edits in place.
+    """
+    keys = [nba_df[col] for col in ('game_id', 'period') if col in nba_df.columns]
+    if not keys:
+        keys = [pd.Series(0, index=nba_df.index)]
+
+    dead_ball_ft = (
+        series_contains(nba_df['home_description'], "Technical|Flagrant", case=False, regex=True) |
+        series_contains(nba_df['visitor_description'], "Technical|Flagrant", case=False, regex=True)
+    )
+    attempt = nba_df['event_type'].isin(["MAKE", "MISS"]) | (
+        (nba_df['event_type'] == "FreeThrow") & ~dead_ball_ft
+    )
+    ended = nba_df['End_of_Possession'].astype(bool)
+    attempts = attempt.astype(int).groupby(keys, sort=False).cumsum()
+    closed_attempts = attempts.where(ended).groupby(keys, sort=False).ffill().fillna(0)
+    final_miss = (nba_df['event_type'] == "EndOfPeriod") & ~ended & (attempts > closed_attempts)
+    nba_df['End_of_Possession'] = ended | final_miss
+    print(f"      Closed {int(final_miss.sum())} final possessions that ended in a buzzer miss")
+    return nba_df
+
+
 def prepare_standard_possession_df(nba_df, label):
     """
     Apply the standard RAPM possession definition, foul handling, and O/D mapping.
@@ -508,6 +571,7 @@ def prepare_standard_possession_df(nba_df, label):
         away_missed_last_ft_eop, True,
         False
     ).astype(bool)
+    nba_df = close_final_possession_at_buzzer(nba_df)
 
     nba_df['TeamOnOffense'] = case_when(
         series_contains(nba_df['home_description'], r'Flagrant (2 of 2|3 of 3)', case=False, regex=True), "Home",
@@ -1070,6 +1134,7 @@ def _base_processing(file_path):
         [[f"a{i}" for i in range(1, 6)], [f"h{i}" for i in range(1, 6)]],
     )
     print("      Aliased player columns (a1-h5)")
+    nba_df = restore_lineups_at_buzzer(nba_df)
 
     print(f"    Finished Base Processing for {file_path}.")
     return nba_df

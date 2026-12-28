@@ -26,6 +26,7 @@ from process_rapm_blocks.common import (
     RIM_ACTION_TYPES,
     _base_processing,
     case_when,
+    close_final_possession_at_buzzer,
     ft_off_check_py,
     propagate_player_values_py,
     series_contains,
@@ -429,6 +430,7 @@ def prepare_raw_possessions(year: int) -> pd.DataFrame:
         True,
         False,
     ).astype(bool)
+    nba_df = close_final_possession_at_buzzer(nba_df)
 
     nba_df["TeamOnOffense"] = case_when(
         series_contains(nba_df["home_description"], r"Flagrant (2 of 2|3 of 3)", case=False, regex=True),

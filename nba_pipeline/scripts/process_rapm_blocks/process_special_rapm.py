@@ -19,6 +19,7 @@ from .common import (
     _finalize_df,
     series_contains,
     case_when,
+    close_final_possession_at_buzzer,
     propagate_player_values_py,
     ft_off_check_py,
     fetch_player_stats_supabase,
@@ -81,6 +82,7 @@ def process_special_rapm_py(file_path, year, season_str):
             ~(series_contains(nba_df['Prev_home_desc2'], "Transition", case=False) | series_contains(nba_df['Prev_home_desc'], "Transition", case=False) | series_contains(nba_df['visitor_description'], "Flagrant", case=False)), True,
         False
     ).astype(bool)
+    nba_df = close_final_possession_at_buzzer(nba_df)
 
     nba_df['TeamOnOffense'] = case_when(
         series_contains(nba_df['home_description'], r'Flagrant (2 of 2|3 of 3)', case=False, regex=True), "Home",

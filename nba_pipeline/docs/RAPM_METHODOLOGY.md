@@ -74,6 +74,8 @@ This mode changes the interpretation of the player coefficients from "relative t
 
 Rolling five-season to next-season development selected the smooth model before a frozen 2022-2026 stress readout. It improved possession MSE over both no adjustment and the legacy 24 buckets in all five stress seasons, with game-clustered intervals clearing zero, while player net ratings retained `0.9975` correlation with legacy. Historical 2002-2026 forward tests show that the mechanism persists but its fitted curve drifts: rolling five-season surfaces beat one fixed 1997-2001 surface, especially in 2018-2026. One surface is fitted per solve, so a 1997-2026 run is pooled rather than era-specific. The old buckets remain reproducible with `--rubberband-model legacy` and use a distinct `_rb_legacy` filename token. See [Clock-Aware Rubberband Adjustment](./RUBBERBAND_ADJUSTMENT.md) and [Rubberband Era Stability](./RUBBERBAND_ERA_STABILITY.md) for the exact basis, validation, interpretation limits, and commands.
 
+`rapm.py --period-clock` is a separate opt-in adjustment for time left in the quarter when the possession starts. It is off by default. See [Period-Clock Adjustment](./PERIOD_CLOCK_ADJUSTMENT.md).
+
 ### Optional Playoff Prior (`--ps-prior`)
 
 `rapm.py` supports a two-stage playoff-aware solve for `ALL` runs.
@@ -176,6 +178,9 @@ End_of_Possession = True when ANY of these conditions is met:
 
 1. (event_type == "EndOfPeriod") AND (prev_seconds > 0)
    # End of quarter/half/game with time remaining
+   OR (event_type == "EndOfPeriod") AND the period still has a shot or free
+   throw that no earlier row closed
+   # Final shot missed at the buzzer (close_final_possession_at_buzzer)
 
 2. home_description contains "Flagrant (2 of 2|3 of 3)"
    # Final flagrant free throw for home team
@@ -220,6 +225,13 @@ End_of_Possession = True when ANY of these conditions is met:
              OR visitor_description contains "Flagrant")
     # Final FT made by away (excluding transition/flagrant fouls)
 ```
+
+### Buzzer lineups
+
+Raw rows logged at `0:00` usually already list the next period's starters.
+`_base_processing` therefore gives those rows the lineups from the last row in
+the period with time left (`restore_lineups_at_buzzer`), for every metric that
+uses it.
 
 ### Numerator Calculation:
 
@@ -439,6 +451,7 @@ Its parent coefficients remain close to existing oTS (`r=0.990`, MAE `0.135`).
 End_of_Possession = True when ANY of these conditions is met:
 
 1. (event_type == "EndOfPeriod") AND (prev_seconds > 0)
+   OR a final shot missed at the buzzer, as in RAPM
 
 2. home_description contains "Flagrant (2 of 2|3 of 3)"
 

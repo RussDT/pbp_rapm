@@ -11,11 +11,13 @@ events that are reasonable for RAPM, including expected free-throw treatment and
 the existing standard possession boundary rule:
 
 ```text
-EndOfPeriod is terminal only when prev_seconds > 0
+EndOfPeriod is terminal when prev_seconds > 0, or when it follows a shot or
+free throw that no earlier row closed
 ```
 
-That rule is not strict enough for raw on-court net rating. In 2026 line-by-line
-audits, `EndOfPeriod` rows at `00:00` often failed to close the live possession,
+Before December 2026 only the first half of that rule existed, which was not
+strict enough for raw on-court net rating. In 2026 line-by-line audits,
+`EndOfPeriod` rows at `00:00` often failed to close the live possession,
 which let the parser merge an end-of-quarter heave or miss into the next period.
 
 ## Current Duplicate Rule
